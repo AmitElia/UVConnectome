@@ -1,0 +1,22 @@
+# UVConnectome: Aim 1 network explorer
+
+An interactive map of the melanoma–skin cell crosstalk network from Aim 1 of the thesis project "Mapping multicellular interactions in the skin in response to UVB exposure" (Tel Aviv University).
+
+Open the site: https://amitelia.github.io/UVConnectome/
+
+## What it shows
+- **Network:** 297 proteins and 324 links, grouped into 49 modules (27 modules and 22 small groups).
+- **Proteins:** melanoma proteins (surface proteome, or a whole-cell lysate of proteins that can be secreted), plus their binding partners on keratinocytes, T cells, fibroblasts and macrophages.
+- **Links:** each link is a binding pair confirmed in the literature. Its popup gives a quoted sentence (from the abstract, full text, a supplementary table or the PDB entry), the key paper, and the kind of binding with a sketch.
+- **Colour views:** origin cell, or the change in expression after UV for melanoma (proteomics) and keratinocytes (RNA-seq).
+- **Pathways:** IPA pathway membership (CA4c).
+
+## Files
+- `index.html`: the page. It loads Cytoscape.js 3.30.2 and fcose 2.2.0 from the jsDelivr CDN.
+- `explorer_data_v16c.json`: the network data, built from pair table v16 by `build_explorer_data_v16c.py` (kept in the thesis analysis folder, not in this repo).
+
+## Status
+This is a working draft. The binding kinds, and some key papers marked "Proposed key paper", are still under review. The data is unpublished, so please do not reuse or cite it.
+
+## Publish with GitHub Pages
+In the repository, go to Settings → Pages → Build and deployment. Choose "Deploy from a branch", then branch `main`, folder `/ (root)`.
