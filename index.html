@@ -674,7 +674,7 @@ let NAR=null,narOn=null,narStep=0;
 const COLX=330;
 const pairId=(a,b)=>[a,b].sort().join('__');
 function edgeQC(e){const c=e.rows.map(r=>r.q_class);return c.includes('C')?'C':c.includes('W')?'W':c.includes('S')?'S':c.includes('D')?'D':''}
-function loadNarratives(){fetch('narratives_v1.json').then(r=>r.json()).then(x=>{NAR=x;const s=$('nar');
+function loadNarratives(){fetch('narratives_v2.json').then(r=>r.json()).then(x=>{NAR=x;const s=$('nar');
   s.innerHTML='<option value="">Pick one…</option>'+NAR.narratives.map(n=>`<option value="${esc(n.id)}"${n.steps?'':' disabled'}>${esc(n.id)} · ${esc(n.short)}${n.steps?'':' (coming)'}</option>`).join('');
   s.onchange=()=>{s.value?openNarrative(s.value):showAll()}}).catch(()=>{$('nar').innerHTML='<option>not loaded</option>'})}
 async function openNarrative(id){
