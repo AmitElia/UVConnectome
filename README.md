@@ -13,7 +13,7 @@ Open the site: https://amitelia.github.io/UVConnectome/
 
 ## Files
 - `index.html`: the page. It loads Cytoscape.js 3.30.2 and fcose 2.2.0 from the jsDelivr CDN.
-- `explorer_data_v16c.json`: the network data, built from pair table v16 by `build_explorer_data_v16c.py` (kept in the thesis analysis folder, not in this repo).
+- `explorer_data_v16d.json`: the network data, built from pair table v16 by `build_explorer_data_v16d.py` (kept in the thesis analysis folder, not in this repo).
 
 ## Status
 This is a working draft. The binding kinds, and some key papers marked "Proposed key paper", are still under review. The data is unpublished, so please do not reuse or cite it.

@@ -144,7 +144,7 @@ function seeded(seed){return()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(
 let D,cy,view='origin',mode='all',busy=false,home={},storyOn=null;
 const nodeById={};
 
-fetch('explorer_data_v16c.json').then(r=>r.json()).then(init).catch(e=>{$('status').textContent='Could not load the data file: '+e.message});
+fetch('explorer_data_v16d.json').then(r=>r.json()).then(init).catch(e=>{$('status').textContent='Could not load the data file: '+e.message});
 
 function init(data){
   D=data; T=tok();
@@ -565,7 +565,7 @@ function defaultPanel(){
 }
 
 /* -------- interaction window with sketch -------- */
-const KIND_SHORT={SL:'Secreted ligand-receptor',EA:'ECM-adhesion receptor',CC:'Cell-cell adhesion',CL:'Contact ligand-receptor',PI:'Protease-inhibitor',CE:'Carrier-endocytic receptor',OT:'Other'};
+const KIND_SHORT={SL:'Secreted ligand-receptor',EA:'ECM-adhesion receptor',CC:'Cell-cell adhesion',CL:'Contact ligand-receptor',PI:'Protease interaction',TA:'Latent TGF-β activation',GH:'Growth-factor holder or trap',CE:'Carrier-endocytic receptor',OT:'Other'};
 const FLAG_TXT={w:'The sentence does not name both exact proteins (or is a general/screen sentence). Full text needed.',x:'The key paper’s abstract does not show this pair. The key PMID in the table needs checking.',nopmid:'The table has no PMID for this row (the audit note names the study). Quote pending.',noabs:'PubMed has no abstract for this paper, so the title is shown.',nonhuman:'Non-human study.',intracellular:'Association inside the cell (ER), not between cells.',engineered:'The structure uses an engineered CD80 variant.',chimera:'The structure is a desmocollin-2/desmoglein-2 chimera.','w-shilts':'Screen paper named in our audit note; its abstract does not name this pair.',chain:'The quote names the collagen type or integrin, not the exact chain or subunit in this row.',precursor:'The paper shows binding of the precursor (progastrin), not mature gastrin.',peptide:'Binding shown with receptor-derived peptides, not the whole receptor.',overexpressed:'Shown in transfected (overexpressing) cells.',glyph:'Greek letters restored: the PDF text had a broken glyph.','screen-table':'Supplementary table of a large screen: shows the pair is a hit, no single experiment described.'};
 function sketch(r,mel,partner){
   const rc=armCol(r.arms[0]||'keratinocyte'),mc=T.mel,mut=T.muted;
@@ -599,9 +599,29 @@ function sketch(r,mel,partner){
   } else if(k==='CL'){
     mid=recOnMel?stalk(113,160,y,mc)+cup(168,y,mc,false)+head(190,y,rc)+stalk(200,247,y,rc):stalk(113,165,y,mc)+head(172,y,mc)+stalk(205,247,y,rc)+cup(197,y,rc,true);
   } else if(k==='PI'){
-    const pac=(x,c)=>`<path d="M${x+14} ${y-9} A16 16 0 1 0 ${x+14} ${y+9} L${x+2} ${y} Z" fill="${c}"/>`;
-    const wedge=(x,c)=>`<path d="M${x} ${y-10} L${x+16} ${y-12} L${x+16} ${y+12} L${x} ${y+10} L${x-12} ${y} Z" fill="${c}"/>`;
-    mid=melLig?wedge(178,mc)+sec(116,172,y)+pac(196,rc)+stalk(228,247,y,rc):stalk(113,128,y,mc)+`<g transform="translate(330 0) scale(-1 1)">${pac(196,mc)}</g>`+wedge(184,rc);
+    // protease (pac-man) and its inhibitor, substrate or dock (wedge); each side anchored or released per UniProt
+    const isProt=g=>/^(MMP|ADAM|NCSTN|PSEN|PLAU|CTS|KLK|PRSS|TMPRSS|HTRA|FURIN|PCSK)/.test(String(g).split('+')[0]);
+    const pacR=(x,c)=>`<path d="M${x+14} ${y-9} A16 16 0 1 0 ${x+14} ${y+9} L${x+2} ${y} Z" fill="${c}"/>`;
+    const pacL=(x,c)=>`<g transform="translate(${2*x} 0) scale(-1 1)">${pacR(x,c)}</g>`;
+    const wedge=(x,c,left)=>left?`<path d="M${x+12} ${y-12} L${x-2} ${y-10} L${x-12} ${y} L${x-2} ${y+10} L${x+12} ${y+12} Z" fill="${c}"/>`:`<path d="M${x-12} ${y-12} L${x+2} ${y-10} L${x+12} ${y} L${x+2} ${y+10} L${x-12} ${y+12} Z" fill="${c}"/>`;
+    const melP=isProt(mel)||(!isProt(partner)&&!melLig);
+    const L=melP?pacR(164,mc):wedge(170,mc,false), R=melP?wedge(196,rc,true):pacL(196,rc);
+    mid=(anch(mel)?stalk(113,152,y,mc):sec(116,162,y))+L+R+(anch(partner)?stalk(208,247,y,rc):sec(244,200,y));
+  } else if(k==='TA'){
+    // integrin (cup) grips the latent TGF-β complex: growth factor (core) caged by its prodomain LAP (ring); sparks = activation
+    const isInt=g=>/^ITG/.test(String(g).split('+')[0]);
+    const lat=(x,c)=>`<circle cx="${x}" cy="${y}" r="14" fill="none" stroke="${c}" stroke-width="4" stroke-dasharray="7 4"/><circle cx="${x}" cy="${y}" r="6" fill="${c}"/>`;
+    const spark=x=>[-1,0,1].map(d=>{const a=-Math.PI/2+d*.6;return `<line x1="${x+20*Math.cos(a)}" y1="${y+20*Math.sin(a)}" x2="${x+28*Math.cos(a)}" y2="${y+28*Math.sin(a)}" stroke="${T.muted}" stroke-width="2" stroke-linecap="round"/>`}).join('');
+    if(isInt(mel)) mid=stalk(113,158,y,mc)+cup(166,y,mc,false)+lat(190,rc)+spark(190)+(anch(partner)?stalk(204,247,y,rc):sec(244,198,y));
+    else mid=(anch(mel)?stalk(113,156,y,mc):sec(116,164,y))+lat(170,mc)+spark(170)+stalk(213,247,y,rc)+cup(205,y,rc,true);
+  } else if(k==='GH'){
+    // holder (clamp) traps a growth factor (small dot); holder anchored (e.g. GARP) or released (matrix / soluble binding protein)
+    const isGF=g=>/^(TGFB\d|IGF[12]$|IL18$|INHB|WNT|FGF\d|BMP|GDF|PDGF[ABCD]$|VEGF|HGF$)/.test(String(g).split('+')[0]);
+    const clampR=(x,c)=>`<path d="M${x+9} ${y-15} A16 16 0 1 0 ${x+9} ${y+15}" fill="none" stroke="${c}" stroke-width="7" stroke-linecap="round"/>`;
+    const clampL=(x,c)=>`<g transform="translate(${2*x} 0) scale(-1 1)">${clampR(x,c)}</g>`;
+    const dot=(x,c)=>`<circle cx="${x}" cy="${y}" r="7" fill="${c}"/>`;
+    if(isGF(mel)&&!isGF(partner)) mid=sec(116,178,y)+dot(184,mc)+clampL(194,rc)+(anch(partner)?stalk(209,247,y,rc):sec(244,206,y));
+    else mid=(anch(mel)?stalk(113,158,y,mc):sec(116,166,y))+clampR(170,mc)+dot(180,rc)+sec(244,186,y);
   } else if(k==='CE'){
     const cargo=(x,c)=>blob(x,y,c)+`<circle cx="${x}" cy="${y}" r="4" fill="${T.panel}"/>`;
     mid=melLig?cargo(178,mc)+(anch(mel)?stalk(113,163,y,mc):sec(116,172,y))+stalk(213,247,y,rc)+cup(205,y,rc,true)+pit(256,rc,true):stalk(113,152,y,mc)+cup(160,y,mc,false)+cargo(184,rc)+pit(104,mc,false);
@@ -631,7 +651,7 @@ function openEdge(id){
     const pdb=r.pdb?`<a href="https://www.rcsb.org/structure/${encodeURIComponent(r.pdb)}" target="_blank" rel="noopener">PDB ${esc(r.pdb)}</a>`:'';
     return `<div class="row-card">
       ${s.svg}
-      <p class="src skey">Sketch key: a line from the membrane = anchored in that cell (UniProt: transmembrane or GPI); dashed path = released from the cell; twisted rope = matrix fibre; cup = the binding receptor.</p>
+      <p class="src skey">Sketch key: a line from the membrane = anchored in that cell (UniProt: transmembrane or GPI); dashed path = released from the cell; twisted rope = matrix fibre; cup = the binding receptor; dashed ring = latent TGF-β prodomain (LAP); clamp = holder or trap; pac-man = protease.</p>
       <dl class="kv">
         <dt>Pair</dt><dd>${esc(r.mel)} (melanoma) – ${esc(r.partner)}</dd>
         <dt>Kind of binding</dt><dd><b>${esc(s.kind)}</b>${r.kind_note?' · '+esc(r.kind_note):''}<br><span class="src">Set from the quote and the two proteins' roles (Claude, 25 Nov; to be reviewed).</span></dd>
