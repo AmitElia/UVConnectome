@@ -1,9 +1,5 @@
-<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Aim 1 Network Explorer</title>
+<meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap">
 <style>
 /* Layout: one-screen tool. Toolbar on top, network canvas left, detail panel right (stacks below on phones). */
@@ -64,6 +60,8 @@ aside h3{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(
 .chip i{width:9px;height:9px;border-radius:50%;display:inline-block}
 .missing{color:var(--muted);font-style:italic}
 .flag{color:var(--warn,#b26a00);font-size:12px}
+.qbadge{display:inline-block;font-size:12px;font-weight:600;padding:1px 7px;border-radius:9px;border:1px solid currentColor}
+.q-ok{color:#2e7d4f}.q-warn{color:var(--warn,#b26a00)}
 .src{font-size:11px;color:var(--muted)}
 .d-structure{color:var(--accent);font-weight:600} .d-abstract{color:var(--mac)}
 .tip{position:absolute;pointer-events:none;z-index:5;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:7px 9px;font-size:12px;box-shadow:0 4px 14px rgb(0 0 0 / .12);max-width:260px}
@@ -84,8 +82,6 @@ a{color:var(--accent)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 .skey{margin:2px 0 10px;text-align:center}
 </style>
-</head>
-<body>
 
 <div class="app">
 <header>
@@ -144,7 +140,7 @@ function seeded(seed){return()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(
 let D,cy,view='origin',mode='all',busy=false,home={},storyOn=null;
 const nodeById={};
 
-fetch('explorer_data_v16d.json').then(r=>r.json()).then(init).catch(e=>{$('status').textContent='Could not load the data file: '+e.message});
+fetch('explorer_data_v16f.json').then(r=>r.json()).then(init).catch(e=>{$('status').textContent='Could not load the data file: '+e.message});
 
 function init(data){
   D=data; T=tok();
@@ -642,12 +638,14 @@ function sketch(r,mel,partner){
 }
 function quoteHtml(r){
   const fl=r.q_flag?`<br><span class="flag">${esc(FLAG_TXT[r.q_flag]||r.q_flag)}</span>`:'';
-  if(!r.quote) return `<span class="missing">No quote yet.</span>${fl}`;
   const isPdb=r.q_src==='PDB entry title';
   const link=isPdb?`<a href="https://www.rcsb.org/structure/${encodeURIComponent(r.q_id)}" target="_blank" rel="noopener">PDB ${esc(r.q_id)}</a>`:`<a href="https://pubmed.ncbi.nlm.nih.gov/${encodeURIComponent(r.q_id)}/" target="_blank" rel="noopener">PMID ${esc(r.q_id)}</a>`;
-  const lvl={'Full text (PDF)':'Read in the full-text PDF.','Supplementary table':'From the paper’s supplementary table.'}[r.q_src]||'Abstract level; full text not read for this quote.';
+  const lvl={'Full text (PDF)':'Read in the full-text PDF.','PMC full text':'Read in the PMC full text.','Supplementary table':'From the paper’s supplementary table.','screen table':'Screen paper.'}[r.q_src]||(isPdb?'':'Abstract level; full text not read for this quote.');
+  const QC={C:'q-ok',W:'q-warn',S:'q-warn',D:'q-warn'};
+  const cls=r.q_class?`<span class="qbadge ${QC[r.q_class]||''}">${esc(r.q_label)}</span>${r.q_experiment?' · '+esc(r.q_experiment):''}${r.q_caveat?`<br><span class="flag">${esc(r.q_caveat)}</span>`:''}<br>`:'';
   const prop=(r.prop_pmid&&r.prop_pmid!==r.pmid)?`<br><span class="flag">Proposed key paper: PMID ${esc(r.prop_pmid)}${r.pmid?' (table has '+esc(r.pmid)+')':' (table has none)'}. Not yet in table v16.</span>`:'';
-  return `<blockquote>“${esc(r.quote)}”</blockquote><span class="src">${esc(isPdb?'RCSB PDB entry title':r.q_src)}, ${link}. ${lvl}</span>${fl}${prop}`;
+  if(!r.quote) return `${cls||'<span class="missing">No quote yet.</span>'}${fl}`;
+  return `${cls}<blockquote>“${esc(r.quote)}”</blockquote><span class="src">${esc(isPdb?'RCSB PDB entry title':r.q_src)}, ${link}. ${lvl}</span>${fl}${prop}`;
 }
 function openEdge(id){
   const e=D.edges.find(x=>x.id===id);
@@ -674,9 +672,7 @@ function openEdge(id){
 }
 
 /* -------- export -------- */
-async function dl(){ // standalone site: ordinary browser download
-  return {save:async({filename,data})=>{const b=data instanceof Blob?data:new Blob([data],{type:'text/csv'});const u=URL.createObjectURL(b);const a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)}};
-}
+async function dl(){try{return await window.claude?.use?.('downloads')}catch{return null}}
 async function exportPng(){
   const blob=cy.png({output:'blob',scale:2,full:false,bg:T.panel});
   const d=await dl();
@@ -695,6 +691,3 @@ async function exportCsv(){
   $('panel').innerHTML=`<div><h3>Export</h3><h2>${lines.length} pair rows</h2></div><textarea readonly style="width:100%;height:260px;font-size:11px">${esc(text)}</textarea><p class="src">Saving is not available here: copy the table above.</p>`;
 }
 </script>
-
-</body>
-</html>
