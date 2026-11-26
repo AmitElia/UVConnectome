@@ -1,0 +1,191 @@
+{
+ "version": "narratives v1 (26 Nov 2026)",
+ "banner": "Hypothesis built from sourced links and co-occurring UV changes. Not a tested result and not a time course.",
+ "narratives": [
+  {
+   "id": "N1",
+   "short": "TGF-β",
+   "title": "Melanoma cells arm latent TGF-β for fibroblasts; keratinocytes listen less",
+   "columns": [
+    {
+     "id": "melanoma",
+     "label": "Melanoma cell",
+     "cell": "melanoma"
+    },
+    {
+     "id": "fibroblast",
+     "label": "Fibroblast",
+     "cell": "fibroblast"
+    },
+    {
+     "id": "keratinocyte",
+     "label": "Keratinocyte",
+     "cell": "keratinocyte"
+    }
+   ],
+   "nodes": [
+    {
+     "gene": "ITGB8",
+     "col": "melanoma",
+     "uv": {
+      "log2fc": 1.071,
+      "padj": null,
+      "sig": true,
+      "src": "Melanoma: Krijgsveld chronic-UV proteomics, surface (one of the 364 UV-significant hits)",
+      "cell_label": "melanoma"
+     }
+    },
+    {
+     "gene": "TGFB1",
+     "col": "melanoma",
+     "uv": {
+      "log2fc": 0.956,
+      "padj": null,
+      "sig": true,
+      "src": "Melanoma: Krijgsveld chronic-UV proteomics, surface (one of the 364 UV-significant hits)",
+      "cell_label": "melanoma"
+     }
+    },
+    {
+     "gene": "LRRC32",
+     "col": "fibroblast",
+     "uv": {
+      "log2fc": 0.36,
+      "padj": 0.93,
+      "sig": false,
+      "src": "Fibroblast: GSE268564 primary HDF, UVB-resistant (35 mJ/cm² twice a day × 5 days) vs young control, DESeq2; RNA, not in the pair table",
+      "cell_label": "fibroblast"
+     }
+    },
+    {
+     "gene": "DCN",
+     "col": "fibroblast",
+     "uv": {
+      "log2fc": 2.31,
+      "padj": 4e-10,
+      "sig": true,
+      "src": "Fibroblast: GSE268564 primary HDF, UVB-resistant (35 mJ/cm² twice a day × 5 days) vs young control, DESeq2; RNA, not in the pair table",
+      "cell_label": "fibroblast"
+     }
+    },
+    {
+     "gene": "FMOD",
+     "col": "fibroblast",
+     "uv": {
+      "log2fc": 1.58,
+      "padj": 0.0012,
+      "sig": true,
+      "src": "Fibroblast: GSE268564 primary HDF, UVB-resistant (35 mJ/cm² twice a day × 5 days) vs young control, DESeq2; RNA, not in the pair table",
+      "cell_label": "fibroblast"
+     }
+    },
+    {
+     "gene": "TNXB",
+     "col": "fibroblast",
+     "uv": {
+      "log2fc": 2.23,
+      "padj": 7.3e-05,
+      "sig": true,
+      "src": "Fibroblast: GSE268564 primary HDF, UVB-resistant (35 mJ/cm² twice a day × 5 days) vs young control, DESeq2; RNA, not in the pair table",
+      "cell_label": "fibroblast"
+     }
+    },
+    {
+     "gene": "TGFBR2",
+     "col": "keratinocyte",
+     "uv": {
+      "log2fc": -0.503,
+      "padj": 9.85e-12,
+      "sig": true,
+      "src": "Keratinocyte: J747P3 NHEK ±UV RNA-seq, DESeq2 shrunk log2FC",
+      "cell_label": "keratinocyte"
+     }
+    },
+    {
+     "gene": "LTBP1",
+     "col": "keratinocyte",
+     "uv": {
+      "log2fc": -1.73,
+      "padj": 8.13e-07,
+      "sig": true,
+      "src": "Keratinocyte: J747P3 NHEK ±UV RNA-seq, DESeq2 shrunk log2FC",
+      "cell_label": "keratinocyte"
+     }
+    }
+   ],
+   "steps": [
+    {
+     "title": "1. UV raises TGF-β1 and its activating integrin on melanoma cells",
+     "text": "After UV, melanoma cells raise both TGF-β1 and the integrin β subunit ITGB8 on the surface. The αvβ8 integrin binds latent TGF-β1 (cryo-EM structure).",
+     "values": [
+      "TGFB1",
+      "ITGB8"
+     ],
+     "links": [
+      "ITGB8|TGFB1"
+     ]
+    },
+    {
+     "title": "2. Fibroblasts hold latent TGF-β on GARP",
+     "text": "GARP (LRRC32) holds latent TGF-β1 on the cell surface; HPA puts GARP on fibroblasts. The 2024 cryo-EM paper shows αvβ8 activating L-TGF-β1/GARP, so the fibroblast surface is a likely place where melanoma TGF-β is activated. ITGB8 does not touch GARP itself: the contact runs through TGF-β1. GARP RNA does not change with UVB.",
+     "values": [
+      "LRRC32"
+     ],
+     "links": [
+      "TGFB1|LRRC32",
+      "ITGB8|LRRC32"
+     ]
+    },
+    {
+     "title": "3. UVB fibroblasts make more TGF-β binders",
+     "text": "Chronic-UVB fibroblasts make more decorin, fibromodulin and tenascin-X, all shown to bind TGF-β. Tenascin-X binding interferes with TGF-β reaching its receptor.",
+     "values": [
+      "DCN",
+      "FMOD",
+      "TNXB"
+     ],
+     "links": [
+      "TGFB1|DCN",
+      "TGFB1|FMOD",
+      "TGFB1|TNXB"
+     ]
+    },
+    {
+     "title": "4. UVB keratinocytes lower the TGF-β receptor and LTBP1",
+     "text": "Keratinocytes lower TGFBR2 and LTBP1 after UVB, so they may respond less to melanoma TGF-β.",
+     "values": [
+      "TGFBR2",
+      "LTBP1"
+     ],
+     "links": [
+      "TGFB1|TGFBR2",
+      "TGFB1|LTBP1"
+     ]
+    }
+   ],
+   "untested": "Whether active TGF-β is released, and whether ITGB8 pairs with ITGAV on these melanoma cells. Melanoma, fibroblast and keratinocyte data come from different UV regimes, cell sources and labs.",
+   "test": "pSMAD2/3 in fibroblasts given melanoma-conditioned medium, with and without an αvβ8 block.",
+   "source": "Narrative N1 of the Doc of 26 Nov. Links: table v16b / explorer data v16f; quote classes: rulebook 3.1c."
+  },
+  {
+   "id": "N2",
+   "short": "IL-1 / IL-18"
+  },
+  {
+   "id": "N3",
+   "short": "Basement membrane"
+  },
+  {
+   "id": "N4",
+   "short": "EGFR ligands"
+  },
+  {
+   "id": "N5",
+   "short": "Leukocyte grip and complement shield"
+  },
+  {
+   "id": "N6",
+   "short": "Contact cues"
+  }
+ ]
+}

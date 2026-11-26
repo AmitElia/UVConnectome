@@ -60,8 +60,6 @@ aside h3{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(
 .chip i{width:9px;height:9px;border-radius:50%;display:inline-block}
 .missing{color:var(--muted);font-style:italic}
 .flag{color:var(--warn,#b26a00);font-size:12px}
-.qbadge{display:inline-block;font-size:12px;font-weight:600;padding:1px 7px;border-radius:9px;border:1px solid currentColor}
-.q-ok{color:#2e7d4f}.q-warn{color:var(--warn,#b26a00)}
 .src{font-size:11px;color:var(--muted)}
 .d-structure{color:var(--accent);font-weight:600} .d-abstract{color:var(--mac)}
 .tip{position:absolute;pointer-events:none;z-index:5;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:7px 9px;font-size:12px;box-shadow:0 4px 14px rgb(0 0 0 / .12);max-width:260px}
@@ -81,6 +79,11 @@ a{color:var(--accent)}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 .skey{margin:2px 0 10px;text-align:center}
+#colhdr{position:absolute;inset:0;pointer-events:none}
+#colhdr .ch{position:absolute;transform:translateX(-50%);font:600 13px var(--display);white-space:nowrap}
+ul.nl{margin:0;padding-left:1.1em;display:grid;gap:6px}
+.qbadge{display:inline-block;font-size:12px;font-weight:600;padding:1px 7px;border-radius:9px;border:1px solid currentColor}
+.q-ok{color:#2e7d4f}.q-warn{color:var(--warn,#b26a00)}
 </style>
 
 <div class="app">
@@ -100,7 +103,7 @@ a{color:var(--accent)}
         <option disabled>±UV fibroblast: later version</option>
       </select></div>
     <div class="grp"><label for="pw">IPA</label><input id="pw" class="wide" list="pws" placeholder="pathway (CA4c)"></div>
-    <div class="grp"><label>Stories</label><button data-story="A_EGFR_ITGB8">A</button><button data-story="B_immune">B</button><button data-story="C_fibroblast">C</button></div>
+    <div class="grp"><label for="nar">Narrative</label><select id="nar"><option value="">Loading…</option></select></div>
     <div class="grp"><button id="theme" aria-pressed="false">Dark</button><button id="all">Show all</button><button id="reset" title="Put every module back where it started">Reset</button><button id="png">PNG</button><button id="csv">Pairs CSV</button></div>
   </div>
 </header>
@@ -111,6 +114,7 @@ a{color:var(--accent)}
     <div class="hint">Shift + drag: select a group · click a module: centre it · drag a module: the rest make room · click a link: details · Esc: show all</div>
     <div class="legend" id="legend"></div>
     <div class="tip" id="tip" hidden></div>
+    <div id="colhdr" hidden></div>
   </div>
   <aside id="panel"></aside>
 </main>
@@ -131,7 +135,7 @@ const DEPTH_LABEL={structure:'Structure (PDB)',full_text:'Full text read',abstra
 const DEPTH_RANK={structure:3,full_text:2,abstract:1};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const $=id=>document.getElementById(id);
-let T={}; const tok=()=>{const cs=getComputedStyle(document.documentElement);const o={};['bg','panel','fg','muted','line','accent','module','moduleLine','edge','na','naLine','ns','mel','kc','tc','fb','mac','up','down','mid'].forEach(k=>o[k]=cs.getPropertyValue('--'+k).trim());return o};
+let T={}; const tok=()=>{const cs=getComputedStyle(document.documentElement);const o={};['bg','panel','fg','muted','line','accent','warn','module','moduleLine','edge','na','naLine','ns','mel','kc','tc','fb','mac','up','down','mid'].forEach(k=>o[k]=cs.getPropertyValue('--'+k).trim());return o};
 const armCol=a=>T[ARM_TOK[a].slice(2)];
 function mix(a,b,t){const p=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));const x=p(a),y=p(b);return '#'+x.map((v,i)=>Math.round(v+(y[i]-v)*t).toString(16).padStart(2,'0')).join('')}
 const uvCol=v=>{const t=Math.min(Math.abs(v)/2,1);return mix(T.mid,v>0?T.up:T.down,.25+.75*t)};
@@ -286,6 +290,9 @@ function styles(){return [
   {selector:'edge',style:{'width':1.6,'line-color':T.edge,'curve-style':'bezier','opacity':.85,'transition-property':'opacity, line-color, width','transition-duration':'300ms'}},
   {selector:'edge[depth = "structure"]',style:{'width':2.8}},
   {selector:'edge[depth = "abstract"]',style:{'line-style':'dashed','line-dash-pattern':[5,4],'width':1.3}},
+  {selector:'edge.q-W',style:{'line-style':'dashed','line-dash-pattern':[7,4],'line-color':T.warn,'width':2.2}},
+  {selector:'edge.q-S, edge.q-D',style:{'line-style':'dotted','width':2.2}},
+  {selector:'node.nlab',style:{'text-wrap':'wrap','font-size':11,'line-height':1.15}},
   {selector:'.faded',style:{'opacity':.13,'text-opacity':.5}},
   {selector:'edge.faded',style:{'opacity':.05}},
   {selector:'.dim',style:{'opacity':.28}},
@@ -321,7 +328,7 @@ function legend(){
   L.innerHTML=(view==='origin'?origin:view==='uv_mel'?uv('melanoma: surface log2FC (surface proteins), whole-cell lysate log2FC (secreted)'):uv('keratinocyte: J747P3 NHEK DESeq2, shrunk log2FC, padj < 0.05'))+edges;
 }
 
-function status(){const v=cy.nodes('[!isModule][!isHalo]').not('.faded').not('.gone'),e=cy.edges().not('.faded').filter(x=>!x.source().hasClass('gone')&&!x.target().hasClass('gone'));$('status').textContent=`${v.length} proteins · ${e.length} links${mode==='all'?'':mode==='subset'?' · selection':' · module focus'}`}
+function status(){const v=cy.nodes('[!isModule][!isHalo]').not('.faded').not('.gone'),e=cy.edges().not('.faded').filter(x=>!x.source().hasClass('gone')&&!x.target().hasClass('gone'));$('status').textContent=`${v.length} proteins · ${e.length} links${mode==='all'?'':mode==='subset'?' · selection':mode==='narr'?' · narrative':' · module focus'}`}
 
 /* -------- view changes, always animated -------- */
 function animateTo(pos,fitEles,dur=850){
@@ -353,7 +360,8 @@ function spreadLeaves(nodes,pos){
 }
 function view_(eles,pad=50,maxZ=1.3){const bb=eles.boundingBox(),w=cy.width(),h=cy.height(),lg=($('legend')&&$('legend').offsetHeight)||90,top=pad,bot=pad+lg*.8;const z=Math.min(maxZ,(w-2*pad)/Math.max(bb.w,1),(h-top-bot)/Math.max(bb.h,1));return{zoom:z,pan:{x:w/2-z*(bb.x1+bb.w/2),y:top+(h-top-bot)/2-z*(bb.y1+bb.h/2)}}}
 function reattach(){cy.nodes('[!isModule][!isHalo]').forEach(n=>{if(!n.isChild()&&n.data('home'))n.move({parent:n.data('home')})})}
-function clearMarks(){cy.elements().removeClass('faded dim hl ghost focus');unhide();storyOn=null;document.querySelectorAll('[data-story]').forEach(b=>b.classList.remove('on'))}
+function clearMarks(){cy.elements().removeClass('faded dim hl ghost focus');unhide();storyOn=null;
+  if(narOn){narOn=null;cy.nodes('[!isModule][!isHalo]').forEach(n=>n.data('label',n.id()));cy.elements().removeClass('nlab q-C q-W q-S q-D');paint();narHeaders();$('nar').value=''}}
 function ringOutside(others,keepBB,pos){
   const cx=(keepBB.x1+keepBB.x2)/2,cyy=(keepBB.y1+keepBB.y2)/2,r=Math.max(keepBB.w,keepBB.h)/2+150;
   const arr=others.sort((a,b)=>(a.data('home')>b.data('home'))?1:-1);
@@ -460,7 +468,7 @@ function wire(){
   cy.on('mouseover','node[!isModule][!isHalo]',e=>tip(e,proteinTip(e.target.id())));
   cy.on('mouseover','edge',e=>{e.target.addClass('hover');const x=D.edges.find(d=>d.id===e.target.id());tip(e,`<b>${esc(x.source)} – ${esc(x.target)}</b><br>${esc(KIND_SHORT[x.rows[0].kind_code]||'')}<br>${x.rows.length} table row${x.rows.length>1?'s':''} · <span class="d-${x.best}">${DEPTH_LABEL[x.best]}</span><br><span class="src">click for details</span>`)});
   cy.on('mouseout','node, edge',e=>{e.target.removeClass('hover');$('tip').hidden=true});
-  cy.on('viewport',()=>$('tip').hidden=true);
+  cy.on('viewport',()=>{$('tip').hidden=true;if(narOn)narHeaders()});
   $('view').onchange=e=>{view=e.target.value;paint();legend()};
   $('all').onclick=showAll;$('reset').onclick=resetLayout;
   const setTheme=t=>{document.documentElement.setAttribute('data-theme',t);$('theme').textContent=t==='dark'?'Light':'Dark';$('theme').setAttribute('aria-pressed',t==='dark');try{localStorage.setItem('aim1x-theme',t)}catch{}};
@@ -471,7 +479,7 @@ function wire(){
   $('q').onchange=()=>findGene($('q').value.trim().toUpperCase());
   $('go').onclick=findPath;
   $('pw').onchange=()=>pathway($('pw').value);
-  document.querySelectorAll('[data-story]').forEach(b=>b.onclick=()=>story(b));
+  loadNarratives();
   $('png').onclick=exportPng;$('csv').onclick=exportCsv;
 }
 function tip(e,html){const t=$('tip');t.innerHTML=html;t.hidden=false;const p=e.renderedPosition||e.target.renderedMidpoint();const W=$('cy').clientWidth;t.style.left=Math.min(p.x+14,W-270)+'px';t.style.top=(p.y+14)+'px'}
@@ -501,17 +509,6 @@ function pathway(p){
   const edges=nodes.edgesWith(nodes);
   highlight(nodes,edges);
   $('panel').innerHTML=`<div><h3>IPA pathway (CA4c)</h3><h2>${esc(p)}</h2></div><dl class="kv"><dt>Genes here</dt><dd>${nodes.length} of ${g.length} in this subset</dd><dt>Pairs inside</dt><dd>${edges.length}</dd></dl><p>${g.map(esc).join(', ')}</p><p class="src">Source: IPA CA4c run, 24 Nov 2026 (366 pair genes). Membership only; CA4c values are placeholders, so no z-score is shown.</p>`;
-}
-function story(btn){
-  const k=btn.dataset.story;const on=storyOn!==k;
-  document.querySelectorAll('[data-story]').forEach(b=>b.classList.toggle('on',on&&b===btn));
-  cy.elements().removeClass('hl dim');storyOn=on?k:null;
-  if(!on)return;
-  const vis=cy.nodes('[!isModule][!isHalo]').not('.faded');
-  const core=vis.filter(n=>(nodeById[n.id()].stories||'').includes(k));
-  const edges=core.connectedEdges().not('.faded');
-  highlight(core.union(edges.connectedNodes()),edges);
-  $('panel').innerHTML=`<div><h3>Highlight</h3><h2>${esc(STORY_LABEL[k])}</h2></div><p>${core.length} story proteins and ${edges.length} of their links in the current view.</p><p>${core.map(n=>esc(n.id())).join(', ')||'<span class="missing">None in the current view.</span>'}</p><p class="src">Story membership as in deck v16 r2 (focus_deck_v16 step3).</p>`;
 }
 function note(t){$('panel').insertAdjacentHTML('afterbegin',`<p class="missing">${esc(t)}</p>`)}
 
@@ -552,7 +549,7 @@ function modulePanel(m,keep){
   $('panel').innerHTML=`<div><h3>Module, centred</h3><h2>M${m.id}</h2></div>
    <dl class="kv"><dt>Pairs</dt><dd>${m.n_pairs}</dd><dt>Proteins shown</dt><dd>${keep.length} (module + direct partners)</dd><dt>Melanoma side</dt><dd>${esc(m.melanoma.split(',').join(', '))}</dd><dt>Top IPA pathway</dt><dd>${esc(m.top_pathway)}</dd></dl>
    <div><h3>UV-moved IPA pathways</h3><p>${esc(m.uv_moved||'none')}</p><p class="src">CA4c membership; UV direction from CA1 (melanoma lysate) or CA3 (NHEK).</p></div>
-   ${m.stories?`<p class="src">Stories: ${esc(m.stories.split(',').map(s=>STORY_LABEL[s]||s).join('; '))}</p>`:''}`;
+   `;
 }
 function defaultPanel(){
   $('panel').innerHTML=`<div><h3>Version 1</h3><h2>How to use</h2></div>
@@ -561,7 +558,7 @@ function defaultPanel(){
     <li><b>Click a module</b> circle: it moves to the centre with its direct partners around it. <b>Drag</b> a circle and the others re-arrange around it. Linked modules sit in the middle; modules with no link to the others pack in close around them. <b>Reset</b> puts every module back where it started.</li>
     <li><b>Hover</b> a protein or link for a short card; <b>click</b> for the full card or the interaction window.</li>
     <li><b>Find</b> a gene, or a <b>path</b> between two genes.</li>
-    <li><b>IPA</b> pathway and <b>stories A/B/C</b> highlight inside whatever is on screen.</li>
+    <li><b>IPA</b> pathway highlights inside whatever is on screen. <b>Narrative</b> shows one UVB crosstalk hypothesis step by step, cells in columns, coloured by ±UV.</li>
     <li><b>Colour</b>: origin cell or ±UV. Esc goes back to the whole network.</li></ul>
    <p class="src">Data: ${esc(D.version)}. ${D.nodes.length} proteins and ${D.edges.length} links: the whole slide 13 network.</p>`;
 }
@@ -669,6 +666,56 @@ function openEdge(id){
       </dl></div>`}).join('');
   $('modal').innerHTML=`<header><h2>${esc(e.source)} – ${esc(e.target)}</h2><button id="x">Close</button></header>${rows}`;
   $('ov').hidden=false;$('x').onclick=()=>$('ov').hidden=true;$('x').focus();
+}
+
+
+/* -------- narratives (N1-N6, 26 Nov; they replace the deck stories A/B/C) -------- */
+let NAR=null,narOn=null,narStep=0;
+const COLX=330;
+const pairId=(a,b)=>[a,b].sort().join('__');
+function edgeQC(e){const c=e.rows.map(r=>r.q_class);return c.includes('C')?'C':c.includes('W')?'W':c.includes('S')?'S':c.includes('D')?'D':''}
+function loadNarratives(){fetch('narratives_v1.json').then(r=>r.json()).then(x=>{NAR=x;const s=$('nar');
+  s.innerHTML='<option value="">Pick one…</option>'+NAR.narratives.map(n=>`<option value="${esc(n.id)}"${n.steps?'':' disabled'}>${esc(n.id)} · ${esc(n.short)}${n.steps?'':' (coming)'}</option>`).join('');
+  s.onchange=()=>{s.value?openNarrative(s.value):showAll()}}).catch(()=>{$('nar').innerHTML='<option>not loaded</option>'})}
+async function openNarrative(id){
+  const N=NAR&&NAR.narratives.find(n=>n.id===id);if(!N||!N.steps||busy)return;
+  busy=true;cy.nodes(':selected').unselect();reattach();clearMarks();$('nar').value=id;
+  const keep=cy.collection(N.nodes.map(n=>cy.getElementById(n.gene)).filter(n=>n.length));
+  const eids=new Set(N.steps.flatMap(s=>s.links.map(l=>pairId(...l.split('|')))));
+  await hideSoft(cy.nodes('[!isModule][!isHalo]').not(keep).union(cy.nodes('[?isHalo]')).union(keep.edgesWith(keep).filter(e=>!eids.has(e.id()))));
+  cy.nodes('[?isModule]').addClass('ghost');
+  const pos={};N.columns.forEach((c,i)=>{const g=N.nodes.filter(n=>n.col===c.id);g.forEach((n,k)=>pos[n.gene]={x:i*COLX,y:(k-(g.length-1)/2)*95})});
+  cy.batch(()=>{N.nodes.forEach(n=>{const el=cy.getElementById(n.gene);if(!el.length)return;el.removeClass('na ns');const v=n.uv;
+      const has=v&&v.log2fc!=null;if(!has)el.addClass('na');else if(!v.sig)el.addClass('ns');
+      el.data({fill:has&&v.sig?uvCol(v.log2fc):T.ns,s1:0,s2:0,s3:0,s4:0,label:n.gene+'\n'+(has?fmt(v.log2fc)+(v.sig?'':' ns'):'no UV data')});el.addClass('nlab')});
+    cy.edges().filter(e=>eids.has(e.id())).forEach(e=>e.addClass('q-'+edgeQC(D.edges.find(d=>d.id===e.id()))))});
+  narOn=N;narStep=0;mode='narr';status();
+  await animateTo(pos,keep);busy=false;narHeaders();narPanel();
+}
+function narHeaders(){const h=$('colhdr');if(!narOn){h.hidden=true;return}h.hidden=false;const z=cy.zoom(),p=cy.pan();
+  const ys=narOn.nodes.map(n=>cy.getElementById(n.gene)).filter(e=>e.length).map(e=>e.position('y'));const top=Math.max(28,Math.min(...ys)*z+p.y-58);
+  h.innerHTML=narOn.columns.map((c,i)=>`<div class="ch" style="left:${i*COLX*z+p.x}px;top:${top}px;color:${armCol(c.cell)}">${esc(c.label)}</div>`).join('')}
+function narPanel(){
+  const N=narOn,s=N.steps[narStep];
+  const links=s.links.map(l=>{const [a,b]=l.split('|'),id=pairId(a,b),e=D.edges.find(x=>x.id===id);if(!e)return `<li class="missing">${esc(a)} – ${esc(b)}: not in this network</li>`;
+    const qc=edgeQC(e),r=e.rows.find(r=>r.q_class===qc)||e.rows[0];
+    return `<li><a href="#" data-edge="${esc(id)}">${esc(a)} – ${esc(b)}</a> <span class="qbadge ${qc==='C'?'q-ok':'q-warn'}">${esc(r.q_label||'')}</span><br><span class="src">${esc(r.reference||'')}${r.q_experiment?' · '+esc(r.q_experiment):''}</span>${r.q_caveat?`<br><span class="flag">${esc(r.q_caveat)}</span>`:''}</li>`}).join('');
+  const vals=s.values.map(g=>{const n=N.nodes.find(x=>x.gene===g),v=n&&n.uv;const has=v&&v.log2fc!=null;
+    return `<li><b>${esc(g)}</b> in ${esc(v?v.cell_label:'?')}: ${has?fmt(v.log2fc)+' log2FC'+(v.padj!=null?`, padj ${Number(v.padj).toPrecision(2)}`:'')+(v.sig?'':' (not significant)'):'no UV data'}<br><span class="src">${esc(v?v.src:'')}</span></li>`}).join('');
+  $('panel').innerHTML=`<div><h3>Narrative ${esc(N.id)} · step ${narStep+1} of ${N.steps.length}</h3><h2>${esc(N.title)}</h2></div>
+   <p class="flag">${esc(NAR.banner)}</p>
+   <div class="chips">${N.steps.map((x,i)=>`<button data-step="${i}" class="${i===narStep?'on':''}" aria-label="Step ${i+1}">${i+1}</button>`).join('')}</div>
+   <div><h3>${esc(s.title)}</h3><p style="margin:0">${esc(s.text)}</p></div>
+   ${vals?`<div><h3>UV change</h3><ul class="nl">${vals}</ul></div>`:''}
+   <div><h3>Links in this step</h3><ul class="nl">${links}</ul><p class="src">Click a link for its quote and sketch. Dashed orange = weak quote; dotted = structure or screen only.</p></div>
+   <div class="chips"><button id="nb"${narStep?'':' disabled'}>Back</button><button id="nn"${narStep<N.steps.length-1?'':' disabled'}>Next</button></div>
+   ${narStep===N.steps.length-1?`<div><h3>Untested</h3><p style="margin:0">${esc(N.untested)}</p></div><div><h3>Test</h3><p style="margin:0">${esc(N.test)}</p></div>`:''}
+   <p class="src">${esc(N.source)}</p>`;
+  const P=$('panel');P.querySelectorAll('[data-edge]').forEach(a=>a.onclick=ev=>{ev.preventDefault();openEdge(a.dataset.edge)});
+  P.querySelectorAll('[data-step]').forEach(b=>b.onclick=()=>{narStep=+b.dataset.step;narPanel()});
+  $('nb').onclick=()=>{narStep--;narPanel()};$('nn').onclick=()=>{narStep++;narPanel()};
+  const ids=new Set(s.links.map(l=>pairId(...l.split('|'))));const ed=cy.edges().filter(e=>ids.has(e.id()));
+  highlight(ed.connectedNodes().union(cy.collection(s.values.map(g=>cy.getElementById(g)))),ed);
 }
 
 /* -------- export -------- */
