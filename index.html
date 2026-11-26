@@ -112,7 +112,7 @@ a{color:var(--accent)}
   <div class="stage">
     <div id="cy"></div>
     <div class="status" id="status">Loading…</div>
-    <div class="hint">Shift + drag: select a group · click a module: centre it · click a link: details · Esc: show all</div>
+    <div class="hint">Shift + drag: select a group · click a module: centre it · drag a module: the rest make room · click a link: details · Esc: show all</div>
     <div class="legend" id="legend"></div>
     <div class="tip" id="tip" hidden></div>
   </div>
@@ -151,15 +151,15 @@ function init(data){
   D.nodes.forEach(n=>nodeById[n.id]=n);
   const merged={};D.edges.forEach(e=>{const k=[e.source,e.target].sort().join('__');if(merged[k])merged[k].rows.push(...e.rows.map(r=>({...r,mel:e.source})));else merged[k]={...e,id:k,rows:e.rows.map(r=>({...r,mel:e.source}))}});D.edges=Object.values(merged);
   const els=[];
-  D.modules.forEach(m=>{const pw=(m.uv_moved.split(' | ')[0]||m.top_pathway);els.push({group:'nodes',data:{id:'m'+m.id,label:'M'+m.id+' · '+(pw.length>36?pw.slice(0,34)+'…':pw),isModule:1,mod:m.id},selectable:false})});
+  D.modules.forEach(m=>{const pw=(m.uv_moved.split(' | ')[0]||m.top_pathway);els.push({group:'nodes',data:{id:'m'+m.id,label:'M'+m.id+' · '+(pw.length>36?pw.slice(0,34)+'…':pw),isModule:1,mod:m.id,pad:16},selectable:false});els.push({group:'nodes',data:{id:'h'+m.id,isHalo:1,mod:'m'+m.id,label:'M'+m.id+' · '+(pw.length>36?pw.slice(0,34)+'…':pw),d:60},selectable:false})});
   D.nodes.forEach(n=>els.push({group:'nodes',data:{id:n.id,label:n.id,parent:'m'+n.module,home:'m'+n.module,mel:n.melanoma?1:0,sec:n.source==='secreted'?1:0,fill:'#888888',c1:'#888888',c2:'#888888',c3:'#888888',c4:'#888888',s1:0,s2:0,s3:0,s4:0}}));
   D.edges.forEach(e=>{const best=e.rows.map(r=>r.depth).sort((a,b)=>DEPTH_RANK[b]-DEPTH_RANK[a])[0];e.best=best;els.push({group:'edges',data:{id:e.id,source:e.source,target:e.target,depth:best},selectable:false})});
   cytoscape.use(cytoscapeFcose);
-  cy=cytoscape({container:$('cy'),elements:els,style:styles(),wheelSensitivity:.25,boxSelectionEnabled:true,selectionType:'additive',minZoom:.2,maxZoom:3});
+  cy=cytoscape({container:$('cy'),elements:els,style:styles(),wheelSensitivity:.25,boxSelectionEnabled:true,selectionType:'additive',minZoom:.08,maxZoom:3});
   paint();
   globalLayout();
   cy.nodes().forEach(n=>home[n.id()]={...n.position()});
-  cy.viewport(view_(cy.elements(),30));
+  syncHalos();cy.viewport(view_(cy.nodes('[!isModule][!isHalo]'),40));
   $('genes').innerHTML=D.nodes.map(n=>`<option value="${esc(n.id)}">`).join('');
   $('pws').innerHTML=Object.keys(D.pathways).sort().map(p=>`<option value="${esc(p)}">`).join('');
   wire(); legend(); status(); defaultPanel();
@@ -169,8 +169,46 @@ function init(data){
 
 /* each module laid out on its own, then the module boxes are packed without overlap,
    each placed as close as possible to the modules it links to. groups = [{m, ch}] ; returns positions */
+/* ellipse that holds a module: padding grows with the module so the corners of its contents stay inside */
+function padFor(w,h){return 16}
+function radFor(w,h){return Math.hypot(w/2,h/2)+8}
+function radOf(lp){let r=0;Object.values(lp).forEach(p=>r=Math.max(r,Math.hypot(p.x,p.y)));return r+30}
+/* modules as circles; links between modules act as springs (shortest total link length), circles never overlap,
+   linked modules are pulled to the middle, modules with no link to the others go on a ring outside */
+function moduleSim(items,W,iters=500,fixed=null){
+  const byId=Object.fromEntries(items.map(it=>[it.id,it])),GAP=34;
+  const links=[];Object.entries(W).forEach(([a,o])=>Object.entries(o).forEach(([b,w])=>{if(a<b&&byId[a]&&byId[b])links.push([byId[a],byId[b],w])}));
+  const deg={};links.forEach(([a,b,w])=>{deg[a.id]=(deg[a.id]||0)+w;deg[b.id]=(deg[b.id]||0)+w});
+  const con=items.filter(it=>deg[it.id]),orph=items.filter(it=>!deg[it.id]);
+  for(let t=0;t<iters;t++){
+    const cool=1-t/iters*.7;
+    links.forEach(([a,b,w])=>{const dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||1,ex=d-(a.r+b.r+GAP);if(ex<=0)return;const f=Math.min(.5,.04*Math.sqrt(w))*ex*cool,ux=dx/d*f,uy=dy/d*f;
+      if(a!==fixed){a.x+=ux/2;a.y+=uy/2}if(b!==fixed){b.x-=ux/2;b.y-=uy/2}});
+    con.forEach(a=>{if(a===fixed)return;const g=.012*cool*(1+Math.log1p(deg[a.id]));a.x-=a.x*g;a.y-=a.y*g});
+    for(let k=0;k<3;k++)for(let i=0;i<con.length;i++)for(let j=i+1;j<con.length;j++){const a=con[i],b=con[j];let dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy);const need=a.r+b.r+GAP;if(d>=need)continue;if(d<1e-3){dx=1;dy=0;d=1}
+      const o=(need-d),ux=dx/d*o,uy=dy/d*o;if(a===fixed){b.x+=ux;b.y+=uy}else if(b===fixed){a.x-=ux;a.y-=uy}else{a.x-=ux/2;a.y-=uy/2;b.x+=ux/2;b.y+=uy/2}}
+  }
+  // final passes: collisions only, so no two circles overlap
+  for(let k=0;k<40;k++){let moved=0;for(let i=0;i<con.length;i++)for(let j=i+1;j<con.length;j++){const a=con[i],b=con[j];let dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy);const need=a.r+b.r+GAP;if(d>=need)continue;if(d<1e-3){dx=1;dy=0;d=1}moved=1;
+    const o=need-d,ux=dx/d*o,uy=dy/d*o;if(a===fixed){b.x+=ux;b.y+=uy}else if(b===fixed){a.x-=ux;a.y-=uy}else{a.x-=ux/2;a.y-=uy/2;b.x+=ux/2;b.y+=uy/2}}if(!moved)break}
+  // ring of modules that link to none of the others
+  if(orph.length){
+    let mx=0,my=0;if(!fixed&&con.length){con.forEach(a=>{mx+=a.x;my+=a.y});mx/=con.length;my/=con.length;con.forEach(a=>{a.x-=mx;a.y-=my})}
+    const Rc=con.reduce((m,a)=>Math.max(m,Math.hypot(a.x,a.y)+a.r),0),rmax=Math.max(...orph.map(o=>o.r));
+    orph.sort((a,b)=>b.r-a.r);
+    let rings=[[]],circ=0;const R0=Rc+rmax+GAP*1.5;
+    // fill rings outward
+    let R=R0,used=0,cap=2*Math.PI*R;
+    orph.forEach(o=>{const need=2*o.r+GAP;if(used+need>cap&&rings[rings.length-1].length){rings.push([]);R+=2*rmax+GAP;used=0;cap=2*Math.PI*R}rings[rings.length-1].push(o);used+=need});
+    rings.forEach((ring,k)=>{const Rk=R0+k*(2*rmax+GAP),tot=ring.reduce((s,o)=>s+2*o.r+GAP,0);let a=-Math.PI/2+k*.3;
+      ring.forEach(o=>{const step=(2*o.r+GAP)/tot*2*Math.PI;a+=step/2;o.x=Rk*Math.cos(a);o.y=Rk*Math.sin(a);a+=step/2})});
+  }
+  return items;
+}
+function interW(ids){const W={};cy.edges().forEach(e=>{if(ids&&(!ids.has(e.source().id())||!ids.has(e.target().id())))return;const a=e.source().data('home'),b=e.target().data('home');if(a&&b&&a!==b){(W[a]=W[a]||{})[b]=(W[a][b]||0)+1;(W[b]=W[b]||{})[a]=(W[b][a]||0)+1}});return W}
+/* each module laid out on its own, then placed by moduleSim. groups = [{m, ch}]; returns {pos, pad} */
 function layoutGroups(groups){
-  const B={},ids=new Set();
+  const items=[],ids=new Set(),lps={};
   groups.forEach(({m,ch},k)=>{
     const lp={};ch.forEach(n=>ids.add(n.id()));
     if(ch.length===1)lp[ch[0].id()]={x:0,y:0};
@@ -178,41 +216,73 @@ function layoutGroups(groups){
       ch.forEach(n=>lp[n.id()]={...n.position()});spreadLeaves(ch,lp)}
     let x1=1e9,y1=1e9,x2=-1e9,y2=-1e9;Object.values(lp).forEach(p=>{x1=Math.min(x1,p.x);x2=Math.max(x2,p.x);y1=Math.min(y1,p.y);y2=Math.max(y2,p.y)});
     const cx=(x1+x2)/2,cyy=(y1+y2)/2;Object.values(lp).forEach(p=>{p.x-=cx;p.y-=cyy});
-    const lw=Math.min(240,(m.data('label')||'').length*6.6);
-    B[m.id()]={lp,w:Math.max(x2-x1+64,lw+24),h:y2-y1+92,n:ch.length};
+    const w=x2-x1+40,h=y2-y1+44;lps[m.id()]=lp;
+    const a=2*Math.PI*k/groups.length;
+    const lw=Math.min(250,(m.data('label')||'').length*6.4);items.push({id:m.id(),w,h,r:Math.max(radOf(lp)+8,lw/2+8),x:Math.cos(a)*300,y:Math.sin(a)*300});
   });
-  const W={};cy.edges().forEach(e=>{if(!ids.has(e.source().id())||!ids.has(e.target().id()))return;const a=e.source().data('home'),b=e.target().data('home');if(a&&b&&a!==b){(W[a]=W[a]||{})[b]=(W[a][b]||0)+1;(W[b]=W[b]||{})[a]=(W[b][a]||0)+1}});
-  const placed={},rects=[],pos={},left=new Set(Object.keys(B));
-  const hit=R=>rects.some(q=>!(R.x2+34<q.x1||R.x1-34>q.x2||R.y2+34<q.y1||R.y1-34>q.y2));
-  while(left.size){
-    let best=null,bs=-1;left.forEach(id=>{let sc=0;Object.entries(W[id]||{}).forEach(([o,w])=>{if(placed[o])sc+=w});const key=sc*1000+B[id].n;if(key>bs){bs=key;best=id}});
-    left.delete(best);const b=B[best];
-    let tx=0,ty=0,tw=0;Object.entries(W[best]||{}).forEach(([o,w])=>{if(placed[o]){tx+=placed[o].x*w;ty+=placed[o].y*w;tw+=w}});
-    if(tw){tx/=tw;ty/=tw}
-    let spot=null;
-    for(let r=0;!spot;r+=18){const steps=Math.max(1,Math.round(2*Math.PI*r/30));for(let i=0;i<steps;i++){const t=i/steps*2*Math.PI,x=tx+r*Math.cos(t),y=ty+r*Math.sin(t)*.8;const R={x1:x-b.w/2,x2:x+b.w/2,y1:y-b.h/2,y2:y+b.h/2};if(!hit(R)){spot={x,y,R};break}}}
-    rects.push(spot.R);placed[best]={x:spot.x,y:spot.y};
-    Object.entries(b.lp).forEach(([id,p])=>pos[id]={x:spot.x+p.x,y:spot.y+p.y+8});
-  }
-  return pos;
+  moduleSim(items,interW(ids),600);
+  const pos={},pad={};
+  items.forEach(it=>{pad[it.id]=padFor(it.w,it.h);Object.entries(lps[it.id]).forEach(([id,p])=>pos[id]={x:it.x+p.x,y:it.y+p.y})});
+  return {pos,pad};
 }
+let homePad={},haloQ=0;
+/* each module's circle follows its visible proteins: centre of their box, radius to the farthest one */
+function syncHalos(){haloQ=0;cy.batch(()=>cy.nodes('[?isHalo]').forEach(h=>{const m=cy.getElementById(h.data('mod'));
+  const ch=m.children().filter(c=>!c.hasClass('gone'));
+  if(!ch.length||m.hasClass('ghost')){h.addClass('gone');return}h.removeClass('gone');
+  let x1=1e9,y1=1e9,x2=-1e9,y2=-1e9;ch.forEach(c=>{const p=c.position();x1=Math.min(x1,p.x);x2=Math.max(x2,p.x);y1=Math.min(y1,p.y);y2=Math.max(y2,p.y)});
+  const cx=(x1+x2)/2,cyy=(y1+y2)/2;let r=0;ch.forEach(c=>{const p=c.position();r=Math.max(r,Math.hypot(p.x-cx,p.y-cyy))});
+  h.position({x:cx,y:cyy+4});h.data('d',2*(r+30));
+  h.toggleClass('focus',m.hasClass('focus'));h.toggleClass('faded',ch.every(c=>c.hasClass('faded')));
+}))}
+function queueHalos(){if(!haloQ)haloQ=requestAnimationFrame(syncHalos)}
+function setPads(pad){cy.batch(()=>Object.entries(pad).forEach(([id,v])=>cy.getElementById(id).data('pad',v)))}
 function globalLayout(){
-  const pos=layoutGroups(cy.nodes('[?isModule]').map(m=>({m,ch:m.children()})));
+  const {pos,pad}=layoutGroups(cy.nodes('[?isModule]').map(m=>({m,ch:m.children()})));
   Object.entries(pos).forEach(([id,p])=>cy.getElementById(id).position(p));
+  homePad=pad;setPads(pad);
+}
+/* live: while a module is dragged (and for a moment after) the other circles keep re-optimising around it */
+let liveRun=null;
+function liveItems(){
+  syncHalos();
+  return cy.nodes('[?isHalo]').not('.gone').map(h=>({id:h.data('mod'),m:cy.getElementById(h.data('mod')),x:h.position('x'),y:h.position('y'),r:h.data('d')/2}));
+}
+function liveSettle(dragged,frames=70){
+  cancelAnimationFrame(liveRun);
+  const vis=new Set(cy.nodes('[!isModule][!isHalo]').filter(n=>!n.hasClass('gone')).map(n=>n.id()));
+  const W=interW(vis);
+  let f=0;const tick=()=>{
+    const items=liveItems(),fx=items.find(i=>i.id===dragged);const start=items.map(i=>({x:i.x,y:i.y}));
+    moduleSimLive(items,W,6,fx);
+    cy.batch(()=>items.forEach((it,k)=>{const dx=it.x-start[k].x,dy=it.y-start[k].y;if(it!==fx&&(Math.abs(dx)>.05||Math.abs(dy)>.05))it.m.children().shift({x:dx,y:dy})}));
+    if(++f<frames)liveRun=requestAnimationFrame(tick);else if(mode==='all')cy.nodes('[!isModule][!isHalo]').forEach(n=>home[n.id()]={...n.position()});
+  };tick();
+}
+function moduleSimLive(items,W,iters,fixed){
+  const byId=Object.fromEntries(items.map(it=>[it.id,it])),GAP=30;
+  for(let t=0;t<iters;t++){
+    Object.entries(W).forEach(([a,o])=>Object.entries(o).forEach(([b,w])=>{if(a>=b||!byId[a]||!byId[b])return;const A=byId[a],B=byId[b],dx=B.x-A.x,dy=B.y-A.y,d=Math.hypot(dx,dy)||1,ex=d-(A.r+B.r+GAP);if(ex<=0)return;const f=Math.min(.15,.01*Math.sqrt(w))*ex,ux=dx/d*f,uy=dy/d*f;if(A!==fixed){A.x+=ux/2;A.y+=uy/2}if(B!==fixed){B.x-=ux/2;B.y-=uy/2}}));
+    for(let pass=0;pass<3;pass++)for(let i=0;i<items.length;i++)for(let j=i+1;j<items.length;j++){const a=items[i],b=items[j];let dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy);const need=a.r+b.r+GAP;if(d>=need)continue;if(d<1e-3){dx=1;dy=0;d=1}
+      const o=(need-d),ux=dx/d*o,uy=dy/d*o;if(a===fixed){b.x+=ux;b.y+=uy}else if(b===fixed){a.x-=ux;a.y-=uy}else{a.x-=ux/2;a.y-=uy/2;b.x+=ux/2;b.y+=uy/2}}
+  }
 }
 function fcoseOpts(o){return Object.assign({name:'fcose',animate:false,fit:false,nodeDimensionsIncludeLabels:true,idealEdgeLength:46,nodeRepulsion:4500,nodeSeparation:50,nestingFactor:.12,gravity:.7,gravityCompound:2,gravityRangeCompound:2,numIter:2500,tile:true,packComponents:true},o)}
 
 function styles(){return [
   {selector:'node',style:{'label':'data(label)','font-family':'Inter, system-ui, sans-serif','font-size':10,'color':T.fg,'text-valign':'bottom','text-margin-y':3,'width':18,'height':18,'border-width':0,
     'transition-property':'opacity, background-color, border-width, border-color','transition-duration':'300ms'}},
-  {selector:'node[!isModule]',style:{'background-color':'data(fill)','pie-size':'100%','pie-1-background-color':'data(c1)','pie-1-background-size':'data(s1)','pie-2-background-color':'data(c2)','pie-2-background-size':'data(s2)','pie-3-background-color':'data(c3)','pie-3-background-size':'data(s3)','pie-4-background-color':'data(c4)','pie-4-background-size':'data(s4)'}},
+  {selector:'node[!isModule][!isHalo]',style:{'background-color':'data(fill)','pie-size':'100%','pie-1-background-color':'data(c1)','pie-1-background-size':'data(s1)','pie-2-background-color':'data(c2)','pie-2-background-size':'data(s2)','pie-3-background-color':'data(c3)','pie-3-background-size':'data(s3)','pie-4-background-color':'data(c4)','pie-4-background-size':'data(s4)'}},
   {selector:'node[mel = 1]',style:{'width':28,'height':28,'font-size':11.5,'font-weight':600,'border-width':1.5,'border-color':T.panel}},
   {selector:'node[mel = 1][sec = 1]',style:{'shape':'round-rectangle','width':23,'height':23}},
   {selector:'node.na',style:{'background-color':T.na,'border-width':1.5,'border-style':'dashed','border-color':T.naLine,'color':T.muted}},
   {selector:'node.ns',style:{'background-color':T.ns}},
-  {selector:'node[?isModule]',style:{'shape':'round-rectangle','background-color':T.module,'background-opacity':.7,'border-width':1,'border-color':T.moduleLine,'label':'data(label)','text-valign':'top','text-halign':'center','text-margin-y':-4,'font-family':'Space Grotesk, system-ui, sans-serif','font-size':12,'font-weight':600,'color':T.muted,'padding':16,'pie-size':'0%'}},
+  {selector:'node[?isModule]',style:{'shape':'round-rectangle','events':'no','background-opacity':0,'border-width':0,'text-opacity':0,'background-color':T.module,'background-opacity':.7,'border-width':1,'border-color':T.moduleLine,'label':'data(label)','text-valign':'top','text-halign':'center','text-margin-y':-4,'font-family':'Space Grotesk, system-ui, sans-serif','font-size':12,'font-weight':600,'color':T.muted,'padding':'data(pad)','pie-size':'0%'}},
+  {selector:'node[?isModule], node[?isModule].focus, node[?isModule].ghost',style:{'background-opacity':0,'border-width':0,'text-opacity':0,'label':''}},
+  {selector:'node[?isHalo]',style:{'shape':'ellipse','width':'data(d)','height':'data(d)','background-color':T.module,'background-opacity':.55,'border-width':1,'border-color':T.moduleLine,'label':'data(label)','text-valign':'top','text-halign':'center','text-margin-y':-4,'font-family':'Space Grotesk, system-ui, sans-serif','font-size':12,'font-weight':600,'color':T.muted,'z-compound-depth':'bottom','z-index':0,'pie-size':'0%','transition-property':'opacity, border-color, border-width','transition-duration':'300ms'}},
+  {selector:'node[?isHalo].focus',style:{'border-color':T.accent,'border-width':2.5}},
+  {selector:'node[?isHalo].faded',style:{'opacity':.12}},
   {selector:'node[?isModule].ghost',style:{'background-opacity':0,'border-width':0,'label':''}},
-  {selector:'node[?isModule].focus',style:{'border-color':T.accent,'border-width':2}},
   {selector:'node:selected',style:{'border-width':3,'border-color':T.accent,'border-style':'solid'}},
   {selector:'edge',style:{'width':1.6,'line-color':T.edge,'curve-style':'bezier','opacity':.85,'transition-property':'opacity, line-color, width','transition-duration':'300ms'}},
   {selector:'edge[depth = "structure"]',style:{'width':2.8}},
@@ -229,7 +299,7 @@ function styles(){return [
 
 /* colour views: set node data used by the stylesheet */
 function paint(){
-  cy.batch(()=>{cy.nodes('[!isModule]').forEach(el=>{
+  cy.batch(()=>{cy.nodes('[!isModule][!isHalo]').forEach(el=>{
     const n=nodeById[el.id()]; el.removeClass('na ns');
     const d={fill:T.mel,c1:T.mel,c2:T.mel,c3:T.mel,c4:T.mel,s1:0,s2:0,s3:0,s4:0};
     if(view==='origin'){
@@ -252,7 +322,7 @@ function legend(){
   L.innerHTML=(view==='origin'?origin:view==='uv_mel'?uv('melanoma: surface log2FC (surface proteins), whole-cell lysate log2FC (secreted)'):uv('keratinocyte: J747P3 NHEK DESeq2, shrunk log2FC, padj < 0.05'))+edges;
 }
 
-function status(){const v=cy.nodes('[!isModule]').not('.faded').not('.gone'),e=cy.edges().not('.faded').filter(x=>!x.source().hasClass('gone')&&!x.target().hasClass('gone'));$('status').textContent=`${v.length} proteins · ${e.length} links${mode==='all'?'':mode==='subset'?' · selection':' · module focus'}`}
+function status(){const v=cy.nodes('[!isModule][!isHalo]').not('.faded').not('.gone'),e=cy.edges().not('.faded').filter(x=>!x.source().hasClass('gone')&&!x.target().hasClass('gone'));$('status').textContent=`${v.length} proteins · ${e.length} links${mode==='all'?'':mode==='subset'?' · selection':' · module focus'}`}
 
 /* -------- view changes, always animated -------- */
 function animateTo(pos,fitEles,dur=850){
@@ -260,7 +330,7 @@ function animateTo(pos,fitEles,dur=850){
   let x1=1e9,y1=1e9,x2=-1e9,y2=-1e9;
   fitEles.nodes().filter(n=>!n.isParent()&&!n.hasClass('gone')).forEach(n=>{const p=pos[n.id()]||n.position();x1=Math.min(x1,p.x-30);x2=Math.max(x2,p.x+30);y1=Math.min(y1,p.y-40);y2=Math.max(y2,p.y+40)});
   const v=x1<x2?view_({boundingBox:()=>({x1,y1,w:x2-x1,h:y2-y1})}):null;
-  return new Promise(res=>{const l=cy.layout({name:'preset',positions:n=>pos[n.id()]||n.position(),animate:true,animationDuration:dur,animationEasing:'ease-in-out-cubic',fit:false});
+  return new Promise(res=>{const l=cy.nodes('[!isHalo]').layout({name:'preset',positions:n=>pos[n.id()]||n.position(),animate:true,animationDuration:dur,animationEasing:'ease-in-out-cubic',fit:false});
     if(v)cy.animate(v,{duration:dur,easing:'ease-in-out-cubic'});
     l.one('layoutstop',()=>res());l.run()});
 }
@@ -272,8 +342,8 @@ function spreadLeaves(nodes,pos){
   const set=new Set(nodes.map(n=>n.id()));
   const P=id=>pos[id]||cy.getElementById(id).position();
   nodes.forEach(h=>{
-    const nb=h.neighborhood('node[!isModule]').filter(n=>set.has(n.id()));
-    const leaves=nb.filter(n=>n.data('home')===h.data('home')&&n.neighborhood('node[!isModule]').filter(m=>set.has(m.id())).length===1);
+    const nb=h.neighborhood('node[!isModule][!isHalo]').filter(n=>set.has(n.id()));
+    const leaves=nb.filter(n=>n.data('home')===h.data('home')&&n.neighborhood('node[!isModule][!isHalo]').filter(m=>set.has(m.id())).length===1);
     if(leaves.length<3)return;
     const hp=P(h.id()),others=nb.not(leaves).map(n=>{const p=P(n.id());return Math.atan2(p.y-hp.y,p.x-hp.x)}).sort((a,b)=>a-b);
     let start=0,span=2*Math.PI;
@@ -283,7 +353,7 @@ function spreadLeaves(nodes,pos){
   });
 }
 function view_(eles,pad=50,maxZ=1.3){const bb=eles.boundingBox(),w=cy.width(),h=cy.height(),lg=($('legend')&&$('legend').offsetHeight)||90,top=pad,bot=pad+lg*.8;const z=Math.min(maxZ,(w-2*pad)/Math.max(bb.w,1),(h-top-bot)/Math.max(bb.h,1));return{zoom:z,pan:{x:w/2-z*(bb.x1+bb.w/2),y:top+(h-top-bot)/2-z*(bb.y1+bb.h/2)}}}
-function reattach(){cy.nodes('[!isModule]').forEach(n=>{if(!n.isChild()&&n.data('home'))n.move({parent:n.data('home')})})}
+function reattach(){cy.nodes('[!isModule][!isHalo]').forEach(n=>{if(!n.isChild()&&n.data('home'))n.move({parent:n.data('home')})})}
 function clearMarks(){cy.elements().removeClass('faded dim hl ghost focus');unhide();storyOn=null;document.querySelectorAll('[data-story]').forEach(b=>b.classList.remove('on'))}
 function ringOutside(others,keepBB,pos){
   const cx=(keepBB.x1+keepBB.x2)/2,cyy=(keepBB.y1+keepBB.y2)/2,r=Math.max(keepBB.w,keepBB.h)/2+150;
@@ -296,9 +366,9 @@ async function subset(keep,how){
   keep=cy.collection(keep.map(n=>cy.getElementById(n.id())));
   const mods=keep.parents();
   // the rest fades out and is put away; the selection is re-laid out module by module, boxes never overlap
-  await hideSoft(cy.nodes('[!isModule]').not(keep).union(cy.nodes('[?isModule]').not(mods)));
+  await hideSoft(cy.nodes('[!isModule][!isHalo]').not(keep).union(cy.nodes('[?isModule]').not(mods)));
   const old={};cy.nodes().forEach(n=>old[n.id()]={...n.position()});
-  const pos=layoutGroups(mods.map(m=>({m,ch:m.children().intersection(keep)})));
+  const {pos,pad}=layoutGroups(mods.map(m=>({m,ch:m.children().intersection(keep)})));setPads(pad);
   cy.nodes().forEach(n=>{if(old[n.id()])n.position(old[n.id()])});
   selIds.forEach(id=>cy.getElementById(id).select());
   mode=how;status();
@@ -311,7 +381,7 @@ async function focusModule(par){
   par=cy.getElementById(par.id());focusMod=par;
   const inner=par.children();
   const old={};cy.nodes().forEach(n=>old[n.id()]={...n.position()});
-  const nbr=inner.neighborhood('node[!isModule]').not(inner);
+  const nbr=inner.neighborhood('node[!isModule][!isHalo]').not(inner);
   const others=cy.nodes('[?isModule]').not(par);
   const linked=others.filter(m=>m.children().intersection(nbr).length>0),unlinked=others.not(linked);
   // only the focused module and the proteins linked to it stay; the rest fade out and are put away
@@ -324,7 +394,7 @@ async function focusModule(par){
   spreadLeaves(inner,pos);
   let bx1=1e9,by1=1e9,bx2=-1e9,by2=-1e9;Object.values(pos).forEach(p=>{bx1=Math.min(bx1,p.x);bx2=Math.max(bx2,p.x);by1=Math.min(by1,p.y);by2=Math.max(by2,p.y)});
   const cx=(bx1+bx2)/2,cyy=(by1+by2)/2;Object.values(pos).forEach(p=>{p.x-=cx;p.y-=cyy});
-  const rects=[{x1:bx1-cx-50,x2:bx2-cx+50,y1:by1-cyy-60,y2:by2-cyy+50}];
+  const fw=bx2-bx1+40,fh=by2-by1+44,pads={[par.id()]:padFor(fw,fh)},circles=[{x:0,y:0,r:radOf(pos)+8}];
   // 2. each linked module: only its linked proteins, in a compact block, placed on the side where its partners sit
   const items=linked.map(m=>{
     const vis=m.children().intersection(nbr);
@@ -333,37 +403,32 @@ async function focusModule(par){
     const ang=Math.hypot(ax,ay)<20?null:Math.atan2(ay,ax);
     const n=vis.length,cols=Math.ceil(Math.sqrt(n*1.8)),rows=Math.ceil(n/cols);
     const lw=Math.min(240,(m.data('label')||'').length*6.6);
-    const w=Math.max((cols-1)*74,lw)+56,h=(rows-1)*62+78;
-    return {m,vis,ang,cols,w,h,lw};
+    const w=(cols-1)*74+40,h=(rows-1)*62+44;
+    return {m,vis,ang,cols,w,h,lw,r:Math.max(Math.hypot((cols-1)*37,(rows-1)*31)+38,lw/2+8)};
   });
   // modules with no clear side get spread round the free angles
   const free=items.filter(i=>i.ang===null);free.forEach((it,i)=>it.ang=-Math.PI/2+2*Math.PI*(i+.5)/free.length);
   items.sort((a,b)=>b.vis.length-a.vis.length);
-  const hit=(r)=>rects.some(q=>!(r.x2+28<q.x1||r.x1-28>q.x2||r.y2+28<q.y1||r.y1-28>q.y2));
+  const hit=(c)=>circles.some(q=>Math.hypot(c.x-q.x,c.y-q.y)<c.r+q.r+48);
   items.forEach(it=>{
     let placed=null;
-    for(let r=60;r<4000&&!placed;r+=24){
-      for(const d of [0,.18,-.18,.36,-.36,.6,-.6]){
-        const a=it.ang+d,ex=rects[0].x2*Math.abs(Math.cos(a))+r,ey=rects[0].y2*Math.abs(Math.sin(a))+r;
-        const x=Math.cos(a)*ex,y=Math.sin(a)*ey;
-        const R={x1:x-it.w/2,x2:x+it.w/2,y1:y-it.h/2,y2:y+it.h/2};
-        if(!hit(R)){placed=R;break}
-      }
+    for(let r=circles[0].r+it.r+30;r<6000&&!placed;r+=20){
+      for(const d of [0,.15,-.15,.3,-.3,.5,-.5,.75,-.75]){const a=it.ang+d,c={x:Math.cos(a)*r,y:Math.sin(a)*r,r:it.r};if(!hit(c)){placed=c;break}}
     }
-    rects.push(placed);
+    circles.push(placed);pads[it.m.id()]=padFor(it.w,it.h);
     const vs=it.vis.sort((a,b)=>{const f=v=>{const t=v.neighborhood('node').intersection(inner);let s=0;t.forEach(q=>s+=pos[q.id()].x);return s/Math.max(t.length,1)};return f(a)-f(b)});
-    const gw=(it.cols-1)*74,rows=Math.ceil(vs.length/it.cols),gh=(rows-1)*62,mx=(placed.x1+placed.x2)/2,my=(placed.y1+placed.y2)/2+8;
+    const gw=(it.cols-1)*74,rows=Math.ceil(vs.length/it.cols),gh=(rows-1)*62,mx=placed.x,my=placed.y;
     vs.forEach((v,i)=>{pos[v.id()]={x:mx-gw/2+(i%it.cols)*74,y:my-gh/2+Math.floor(i/it.cols)*62}});
   });
   cy.nodes().forEach(n=>{if(old[n.id()])n.position(old[n.id()])});
-  par.addClass('focus');
+  par.addClass('focus');setPads(pads);
   mode='focus';status();
   await animateTo(pos,inner.union(nbr));
   busy=false;modulePanel(D.modules.find(m=>'m'+m.id===par.id()),inner.union(nbr));
   note(`Showing ${par.data('label').split(' · ')[0]} and only the proteins it links to (${linked.length} other module${linked.length===1?'':'s'}). Esc or Show all for the whole network.`);
 }
 async function showAll(){
-  busy=true;cy.nodes(':selected').unselect();reattach();clearMarks();mode='all';status();
+  busy=true;cy.nodes(':selected').unselect();reattach();clearMarks();mode='all';status();setPads(homePad);
   await animateTo(home,cy.elements());busy=false;defaultPanel();
 }
 function highlight(nodes,edges,label){
@@ -376,11 +441,21 @@ function highlight(nodes,edges,label){
 /* -------- interactions -------- */
 let selTimer;
 function wire(){
-  cy.on('select unselect','node',()=>{if(busy)return;clearTimeout(selTimer);selTimer=setTimeout(()=>{const s=cy.nodes('[!isModule]:selected');if(s.length>=2)subset(s,'subset');else if(!s.length&&mode==='subset')showAll()},350)});
-  cy.on('tap','node[?isModule]',e=>focusModule(e.target));
-  cy.on('tap','node[!isModule]',e=>proteinPanel(e.target.id()));
+  cy.on('select unselect','node',()=>{if(busy)return;clearTimeout(selTimer);selTimer=setTimeout(()=>{const s=cy.nodes('[!isModule][!isHalo]:selected');if(s.length>=2)subset(s,'subset');else if(!s.length&&mode==='subset')showAll()},350)});
+  cy.on('position','node[!isModule][!isHalo]',queueHalos);
+  cy.on('class','node[!isModule][!isHalo]',queueHalos);cy.on('class','node[?isModule]',queueHalos);
+  cy.on('tap','node[?isHalo]',e=>focusModule(cy.getElementById(e.target.data('mod'))));
+  let last=null,dragT=0;
+  cy.on('grab','node[?isHalo]',e=>{last={...e.target.position()}});
+  cy.on('drag','node[?isHalo]',e=>{const h=e.target,p=h.position();if(!last)last={...p};const dx=p.x-last.x,dy=p.y-last.y;last={...p};
+    cy.getElementById(h.data('mod')).children().shift({x:dx,y:dy});const t=performance.now();if(t-dragT>40){dragT=t;liveSettle(h.data('mod'),3)}});
+  cy.on('free','node[?isHalo]',e=>{last=null;liveSettle(e.target.data('mod'),80)});
+  // dragging a protein grows its module's circle: the other circles make room
+  cy.on('drag','node[!isModule][!isHalo]',e=>{const t=performance.now();if(t-dragT>40){dragT=t;liveSettle(e.target.data('home'),3)}});
+  cy.on('free','node[!isModule][!isHalo]',e=>liveSettle(e.target.data('home'),80));
+  cy.on('tap','node[!isModule][!isHalo]',e=>proteinPanel(e.target.id()));
   cy.on('tap','edge',e=>openEdge(e.target.id()));
-  cy.on('mouseover','node[!isModule]',e=>tip(e,proteinTip(e.target.id())));
+  cy.on('mouseover','node[!isModule][!isHalo]',e=>tip(e,proteinTip(e.target.id())));
   cy.on('mouseover','edge',e=>{e.target.addClass('hover');const x=D.edges.find(d=>d.id===e.target.id());tip(e,`<b>${esc(x.source)} – ${esc(x.target)}</b><br>${esc(KIND_SHORT[x.rows[0].kind_code]||'')}<br>${x.rows.length} table row${x.rows.length>1?'s':''} · <span class="d-${x.best}">${DEPTH_LABEL[x.best]}</span><br><span class="src">click for details</span>`)});
   cy.on('mouseout','node, edge',e=>{e.target.removeClass('hover');$('tip').hidden=true});
   cy.on('viewport',()=>$('tip').hidden=true);
@@ -412,7 +487,7 @@ async function findPath(){
   const A=cy.getElementById(a),B=cy.getElementById(b);
   if(!A.length||!B.length)return note('Pick two genes from this subset.');
   if(mode!=='all')await showAll();
-  const r=cy.elements('node[!isModule], edge').aStar({root:A,goal:B,directed:false});
+  const r=cy.elements('node[!isModule][!isHalo], edge').aStar({root:A,goal:B,directed:false});
   if(!r.found)return note(`No path between ${a} and ${b} in this subset.`);
   highlight(r.path.nodes(),r.path.edges());
   cy.animate(view_(r.path,90),{duration:650,easing:'ease-in-out-cubic'});
@@ -430,7 +505,7 @@ function story(btn){
   document.querySelectorAll('[data-story]').forEach(b=>b.classList.toggle('on',on&&b===btn));
   cy.elements().removeClass('hl dim');storyOn=on?k:null;
   if(!on)return;
-  const vis=cy.nodes('[!isModule]').not('.faded');
+  const vis=cy.nodes('[!isModule][!isHalo]').not('.faded');
   const core=vis.filter(n=>(nodeById[n.id()].stories||'').includes(k));
   const edges=core.connectedEdges().not('.faded');
   highlight(core.union(edges.connectedNodes()),edges);
@@ -481,7 +556,7 @@ function defaultPanel(){
   $('panel').innerHTML=`<div><h3>Version 1</h3><h2>How to use</h2></div>
    <ul style="margin:0;padding-left:1.2em;display:grid;gap:4px">
     <li><b>Shift + drag</b> to box-select proteins, or click two or more. The rest greys out and the selection re-arranges.</li>
-    <li><b>Click a module</b> box: it moves to the centre with its direct partners around it.</li>
+    <li><b>Click a module</b> circle: it moves to the centre with its direct partners around it. <b>Drag</b> a circle and the others re-arrange around it. Linked modules sit in the middle; modules with no link to the others form the outer ring.</li>
     <li><b>Hover</b> a protein or link for a short card; <b>click</b> for the full card or the interaction window.</li>
     <li><b>Find</b> a gene, or a <b>path</b> between two genes.</li>
     <li><b>IPA</b> pathway and <b>stories A/B/C</b> highlight inside whatever is on screen.</li>
