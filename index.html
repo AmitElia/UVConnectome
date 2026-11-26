@@ -105,7 +105,7 @@ a{color:var(--accent)}
       </select></div>
     <div class="grp"><label for="pw">IPA</label><input id="pw" class="wide" list="pws" placeholder="pathway (CA4c)"></div>
     <div class="grp"><label>Stories</label><button data-story="A_EGFR_ITGB8">A</button><button data-story="B_immune">B</button><button data-story="C_fibroblast">C</button></div>
-    <div class="grp"><button id="theme" aria-pressed="false">Dark</button><button id="all">Show all</button><button id="png">PNG</button><button id="csv">Pairs CSV</button></div>
+    <div class="grp"><button id="theme" aria-pressed="false">Dark</button><button id="all">Show all</button><button id="reset" title="Put every module back where it started">Reset</button><button id="png">PNG</button><button id="csv">Pairs CSV</button></div>
   </div>
 </header>
 <main>
@@ -159,6 +159,7 @@ function init(data){
   paint();
   globalLayout();
   cy.nodes().forEach(n=>home[n.id()]={...n.position()});
+  homeInit=JSON.parse(JSON.stringify(home));
   syncHalos();cy.viewport(view_(cy.nodes('[!isModule][!isHalo]'),40));
   $('genes').innerHTML=D.nodes.map(n=>`<option value="${esc(n.id)}">`).join('');
   $('pws').innerHTML=Object.keys(D.pathways).sort().map(p=>`<option value="${esc(p)}">`).join('');
@@ -191,17 +192,17 @@ function moduleSim(items,W,iters=500,fixed=null){
   // final passes: collisions only, so no two circles overlap
   for(let k=0;k<40;k++){let moved=0;for(let i=0;i<con.length;i++)for(let j=i+1;j<con.length;j++){const a=con[i],b=con[j];let dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy);const need=a.r+b.r+GAP;if(d>=need)continue;if(d<1e-3){dx=1;dy=0;d=1}moved=1;
     const o=need-d,ux=dx/d*o,uy=dy/d*o;if(a===fixed){b.x+=ux;b.y+=uy}else if(b===fixed){a.x-=ux;a.y-=uy}else{a.x-=ux/2;a.y-=uy/2;b.x+=ux/2;b.y+=uy/2}}if(!moved)break}
-  // ring of modules that link to none of the others
+  // modules that link to none of the others: packed as close to the centre as they fit, biggest first
   if(orph.length){
     let mx=0,my=0;if(!fixed&&con.length){con.forEach(a=>{mx+=a.x;my+=a.y});mx/=con.length;my/=con.length;con.forEach(a=>{a.x-=mx;a.y-=my})}
-    const Rc=con.reduce((m,a)=>Math.max(m,Math.hypot(a.x,a.y)+a.r),0),rmax=Math.max(...orph.map(o=>o.r));
-    orph.sort((a,b)=>b.r-a.r);
-    let rings=[[]],circ=0;const R0=Rc+rmax+GAP*1.5;
-    // fill rings outward
-    let R=R0,used=0,cap=2*Math.PI*R;
-    orph.forEach(o=>{const need=2*o.r+GAP;if(used+need>cap&&rings[rings.length-1].length){rings.push([]);R+=2*rmax+GAP;used=0;cap=2*Math.PI*R}rings[rings.length-1].push(o);used+=need});
-    rings.forEach((ring,k)=>{const Rk=R0+k*(2*rmax+GAP),tot=ring.reduce((s,o)=>s+2*o.r+GAP,0);let a=-Math.PI/2+k*.3;
-      ring.forEach(o=>{const step=(2*o.r+GAP)/tot*2*Math.PI;a+=step/2;o.x=Rk*Math.cos(a);o.y=Rk*Math.sin(a);a+=step/2})});
+    const placed=con.slice(),G=24;
+    orph.sort((a,b)=>b.r-a.r).forEach(o=>{
+      let best=null;
+      for(let R=0;!best;R+=12){const n=Math.max(1,Math.round(2*Math.PI*R/14));let bd=1e18;
+        for(let k=0;k<n;k++){const t=k/n*2*Math.PI,x=R*Math.cos(t),y=R*Math.sin(t)*.85;
+          if(placed.every(q=>Math.hypot(q.x-x,q.y-y)>=q.r+o.r+G)){const d=x*x+y*y;if(d<bd){bd=d;best={x,y}}}}}
+      o.x=best.x;o.y=best.y;placed.push(o);
+    });
   }
   return items;
 }
@@ -225,7 +226,7 @@ function layoutGroups(groups){
   items.forEach(it=>{pad[it.id]=padFor(it.w,it.h);Object.entries(lps[it.id]).forEach(([id,p])=>pos[id]={x:it.x+p.x,y:it.y+p.y})});
   return {pos,pad};
 }
-let homePad={},haloQ=0;
+let homePad={},haloQ=0,homeInit={};
 /* each module's circle follows its visible proteins: centre of their box, radius to the farthest one */
 function syncHalos(){haloQ=0;cy.batch(()=>cy.nodes('[?isHalo]').forEach(h=>{const m=cy.getElementById(h.data('mod'));
   const ch=m.children().filter(c=>!c.hasClass('gone'));
@@ -261,7 +262,9 @@ function liveSettle(dragged,frames=70){
 }
 function moduleSimLive(items,W,iters,fixed){
   const byId=Object.fromEntries(items.map(it=>[it.id,it])),GAP=30;
+  let cx=0,cyy=0;items.forEach(i=>{cx+=i.x;cyy+=i.y});cx/=Math.max(items.length,1);cyy/=Math.max(items.length,1);
   for(let t=0;t<iters;t++){
+    items.forEach(a=>{if(a!==fixed){a.x+=(cx-a.x)*.006;a.y+=(cyy-a.y)*.006}});
     Object.entries(W).forEach(([a,o])=>Object.entries(o).forEach(([b,w])=>{if(a>=b||!byId[a]||!byId[b])return;const A=byId[a],B=byId[b],dx=B.x-A.x,dy=B.y-A.y,d=Math.hypot(dx,dy)||1,ex=d-(A.r+B.r+GAP);if(ex<=0)return;const f=Math.min(.15,.01*Math.sqrt(w))*ex,ux=dx/d*f,uy=dy/d*f;if(A!==fixed){A.x+=ux/2;A.y+=uy/2}if(B!==fixed){B.x-=ux/2;B.y-=uy/2}}));
     for(let pass=0;pass<3;pass++)for(let i=0;i<items.length;i++)for(let j=i+1;j<items.length;j++){const a=items[i],b=items[j];let dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy);const need=a.r+b.r+GAP;if(d>=need)continue;if(d<1e-3){dx=1;dy=0;d=1}
       const o=(need-d),ux=dx/d*o,uy=dy/d*o;if(a===fixed){b.x+=ux;b.y+=uy}else if(b===fixed){a.x-=ux;a.y-=uy}else{a.x-=ux/2;a.y-=uy/2;b.x+=ux/2;b.y+=uy/2}}
@@ -427,6 +430,9 @@ async function focusModule(par){
   busy=false;modulePanel(D.modules.find(m=>'m'+m.id===par.id()),inner.union(nbr));
   note(`Showing ${par.data('label').split(' · ')[0]} and only the proteins it links to (${linked.length} other module${linked.length===1?'':'s'}). Esc or Show all for the whole network.`);
 }
+async function resetLayout(){
+  cancelAnimationFrame(liveRun);home=JSON.parse(JSON.stringify(homeInit));await showAll();
+}
 async function showAll(){
   busy=true;cy.nodes(':selected').unselect();reattach();clearMarks();mode='all';status();setPads(homePad);
   await animateTo(home,cy.elements());busy=false;defaultPanel();
@@ -460,7 +466,7 @@ function wire(){
   cy.on('mouseout','node, edge',e=>{e.target.removeClass('hover');$('tip').hidden=true});
   cy.on('viewport',()=>$('tip').hidden=true);
   $('view').onchange=e=>{view=e.target.value;paint();legend()};
-  $('all').onclick=showAll;
+  $('all').onclick=showAll;$('reset').onclick=resetLayout;
   const setTheme=t=>{document.documentElement.setAttribute('data-theme',t);$('theme').textContent=t==='dark'?'Light':'Dark';$('theme').setAttribute('aria-pressed',t==='dark');try{localStorage.setItem('aim1x-theme',t)}catch{}};
   $('theme').onclick=()=>setTheme((document.documentElement.getAttribute('data-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'))==='dark'?'light':'dark');
   try{const t=localStorage.getItem('aim1x-theme');if(t)setTheme(t)}catch{}
@@ -556,7 +562,7 @@ function defaultPanel(){
   $('panel').innerHTML=`<div><h3>Version 1</h3><h2>How to use</h2></div>
    <ul style="margin:0;padding-left:1.2em;display:grid;gap:4px">
     <li><b>Shift + drag</b> to box-select proteins, or click two or more. The rest greys out and the selection re-arranges.</li>
-    <li><b>Click a module</b> circle: it moves to the centre with its direct partners around it. <b>Drag</b> a circle and the others re-arrange around it. Linked modules sit in the middle; modules with no link to the others form the outer ring.</li>
+    <li><b>Click a module</b> circle: it moves to the centre with its direct partners around it. <b>Drag</b> a circle and the others re-arrange around it. Linked modules sit in the middle; modules with no link to the others pack in close around them. <b>Reset</b> puts every module back where it started.</li>
     <li><b>Hover</b> a protein or link for a short card; <b>click</b> for the full card or the interaction window.</li>
     <li><b>Find</b> a gene, or a <b>path</b> between two genes.</li>
     <li><b>IPA</b> pathway and <b>stories A/B/C</b> highlight inside whatever is on screen.</li>
