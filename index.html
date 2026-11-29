@@ -282,7 +282,8 @@ function styles(){return [
   {selector:'node[mel = 1][sec = 1]',style:{'shape':'round-rectangle','width':23,'height':23}},
   {selector:'node.na',style:{'background-color':T.na,'border-width':1.5,'border-style':'dashed','border-color':T.naLine,'color':T.muted}},
   {selector:'node.ns',style:{'background-color':T.ns}},
-  {selector:'node.ring',style:{'background-image':'data(bg)','background-fit':'contain','background-clip':'none','background-opacity':0,'border-width':0,'pie-size':'0%','width':34,'height':34}},
+  {selector:'node.ring',style:{'background-image':'data(bg)','background-fit':'contain','background-clip':'none','background-opacity':0,'border-width':0,'pie-size':'0%','width':22,'height':22}},
+  {selector:'node.ring.big',style:{'width':48,'height':48,'z-index':30,'font-size':12}},
   {selector:'node[?isModule]',style:{'shape':'round-rectangle','events':'no','background-opacity':0,'border-width':0,'text-opacity':0,'background-color':T.module,'background-opacity':.7,'border-width':1,'border-color':T.moduleLine,'label':'data(label)','text-valign':'top','text-halign':'center','text-margin-y':-4,'font-family':'Space Grotesk, system-ui, sans-serif','font-size':12,'font-weight':600,'color':T.muted,'padding':'data(pad)','pie-size':'0%'}},
   {selector:'node[?isModule], node[?isModule].focus, node[?isModule].ghost',style:{'background-opacity':0,'border-width':0,'text-opacity':0,'label':''}},
   {selector:'node[?isHalo]',style:{'shape':'ellipse','width':'data(d)','height':'data(d)','background-color':T.module,'background-opacity':.55,'border-width':1,'border-color':T.moduleLine,'label':'data(label)','text-valign':'top','text-halign':'center','text-margin-y':-4,'font-family':'Space Grotesk, system-ui, sans-serif','font-size':12,'font-weight':600,'color':T.muted,'z-compound-depth':'bottom','z-index':0,'pie-size':'0%','transition-property':'opacity, border-color, border-width','transition-duration':'300ms'}},
@@ -490,9 +491,9 @@ function wire(){
   cy.on('free','node[!isModule][!isHalo]',e=>liveSettle(e.target.data('home'),80));
   cy.on('tap','node[!isModule][!isHalo]',e=>proteinPanel(e.target.id()));
   cy.on('tap','edge',e=>openEdge(e.target.id()));
-  cy.on('mouseover','node[!isModule][!isHalo]',e=>tip(e,proteinTip(e.target.id())));
+  cy.on('mouseover','node[!isModule][!isHalo]',e=>{if(e.target.hasClass('ring'))e.target.addClass('big');tip(e,proteinTip(e.target.id()))});
   cy.on('mouseover','edge',e=>{e.target.addClass('hover');const x=D.edges.find(d=>d.id===e.target.id());tip(e,`<b>${esc(x.source)} – ${esc(x.target)}</b><br>${esc(KIND_SHORT[x.rows[0].kind_code]||'')}<br>${x.rows.length} table row${x.rows.length>1?'s':''} · <span class="d-${x.best}">${DEPTH_LABEL[x.best]}</span><br><span class="src">click for details</span>`)});
-  cy.on('mouseout','node, edge',e=>{e.target.removeClass('hover');$('tip').hidden=true});
+  cy.on('mouseout','node, edge',e=>{e.target.removeClass('hover big');$('tip').hidden=true});
   cy.on('viewport',()=>{$('tip').hidden=true;if(narOn)narHeaders()});
   $('view').onchange=e=>{view=e.target.value;paint();legend()};
   $('all').onclick=showAll;$('reset').onclick=resetLayout;
@@ -582,14 +583,14 @@ function modulePanel(m,keep){
    `;
 }
 function defaultPanel(){
-  $('panel').innerHTML=`<div><h3>Version 1n · table v17c</h3><h2>How to use</h2></div>
+  $('panel').innerHTML=`<div><h3>Version 1o · table v17c</h3><h2>How to use</h2></div>
    <ul style="margin:0;padding-left:1.2em;display:grid;gap:4px">
     <li><b>Shift + drag</b> to box-select proteins, or click two or more. The rest greys out and the selection re-arranges.</li>
     <li><b>Click a module</b> circle: it moves to the centre with its direct partners around it. <b>Drag</b> a circle and the others re-arrange around it. Linked modules sit in the middle; modules with no link to the others pack in close around them. <b>Reset</b> puts every module back where it started.</li>
     <li><b>Hover</b> a protein or link for a short card; <b>click</b> for the full card or the interaction window.</li>
     <li><b>Find</b> a gene, or a <b>path</b> between two genes.</li>
     <li><b>IPA</b> pathway highlights inside whatever is on screen. <b>Narrative</b> shows one UVB crosstalk hypothesis step by step, cells in columns, coloured by ±UV.</li>
-    <li><b>Colour</b>: origin cell or ±UV; <b>±UV all cells</b> shows every cell type at once (ring around each partner) with melanoma proteins in their own UV colour. Esc goes back to the whole network.</li></ul>
+    <li><b>Colour</b>: origin cell or ±UV; <b>±UV all cells</b> shows every cell type at once (ring around each partner, same size as other nodes; hover a partner to enlarge its ring) with melanoma proteins in their own UV colour. Esc goes back to the whole network.</li></ul>
    <p class="src">Data: ${esc(D.version)}. ${D.nodes.length} proteins and ${D.edges.length} links: all neighbour pairs of the focus set. New in v17b: B-cell and lymph-node T-cell receivers, ±UV for fibroblasts, T and B cells, 19 new and 19 removed pairs (new ones are marked in the link window). v17c (29 Nov): every link's key paper now matches the table; 9 links got the paper for the right integrin, 2 full papers read (ICAM1–SPN confirmed, ITGB3–FCER2 still weak). Narratives are from v16 and are on hold.</p>`;
 }
 
