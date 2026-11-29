@@ -6,7 +6,7 @@
 :root{
   --bg:#f4f6f8; --panel:#ffffff; --fg:#1f2933; --muted:#5f6b78; --line:#d9e0e7; --accent:#0b6e99; --warn:#9a5600;
   --module:#e9eef3; --moduleLine:#c3ced9; --edge:#8796a5; --na:#ffffff; --naLine:#a3adb8; --ns:#dde2e7;
-  --mel:#37474f; --kc:#c97b2a; --tc:#6a4c93; --fb:#2a7f62; --mac:#b23a48;
+  --mel:#37474f; --kc:#c97b2a; --tc:#6a4c93; --fb:#2a7f62; --mac:#b23a48; --bc:#1f7a8c;
   --up:#c0392b; --down:#2e6fb7; --mid:#eef0f2;
   --display:"Space Grotesk",system-ui,sans-serif; --body:"Inter",system-ui,sans-serif;
   color-scheme:light;
@@ -14,12 +14,12 @@
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
   --bg:#0e1726; --panel:#15213a; --fg:#e4e9f2; --muted:#9aa8bd; --line:#26344f; --accent:#5cb8e0; --warn:#e3a35a;
   --module:#1b2945; --moduleLine:#33446a; --edge:#7889a3; --na:#15213a; --naLine:#5f6e86; --ns:#334160;
-  --mel:#a9bccb; --kc:#e0974b; --tc:#a58bd0; --fb:#4fb592; --mac:#e06b7a;
+  --mel:#a9bccb; --kc:#e0974b; --tc:#a58bd0; --fb:#4fb592; --mac:#e06b7a; --bc:#4fb3c8;
   --up:#e5614f; --down:#5b9be0; --mid:#26344f; color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#0e1726; --panel:#15213a; --fg:#e4e9f2; --muted:#9aa8bd; --line:#26344f; --accent:#5cb8e0; --warn:#e3a35a;
   --module:#1b2945; --moduleLine:#33446a; --edge:#7889a3; --na:#15213a; --naLine:#5f6e86; --ns:#334160;
-  --mel:#a9bccb; --kc:#e0974b; --tc:#a58bd0; --fb:#4fb592; --mac:#e06b7a;
+  --mel:#a9bccb; --kc:#e0974b; --tc:#a58bd0; --fb:#4fb592; --mac:#e06b7a; --bc:#4fb3c8;
   --up:#e5614f; --down:#5b9be0; --mid:#26344f; color-scheme:dark}
 [hidden]{display:none!important}
 html,body{height:100%}
@@ -89,7 +89,7 @@ ul.nl{margin:0;padding-left:1.1em;display:grid;gap:6px}
 <div class="app">
 <header>
   <h1>Aim 1 network explorer</h1>
-  <span class="tag">Slide 13 network · 27 modules + 22 small groups · table v16</span>
+  <span class="tag">Neighbour-pair network · 23 modules + 26 small groups · table v17c</span>
   <div class="tools">
     <div class="grp"><label for="q">Find</label><input id="q" list="genes" placeholder="gene, e.g. ITGB8"></div>
     <div class="grp"><label for="pa">Path</label><input id="pa" list="genes" placeholder="from"><input id="pb" list="genes" placeholder="to"><button id="go">Show</button></div>
@@ -98,9 +98,10 @@ ul.nl{margin:0;padding-left:1.1em;display:grid;gap:6px}
         <option value="origin">Origin cell</option>
         <option value="uv_mel">±UV melanoma</option>
         <option value="uv_kc">±UV keratinocyte</option>
-        <option disabled>±UV T cell: not available</option>
+        <option value="uv_fb">±UV fibroblast (GSE268564)</option>
+        <option value="uv_tc">±UV T cell (lymph node)</option>
+        <option value="uv_bc">±UV B cell (lymph node)</option>
         <option disabled>±UV macrophage: not available</option>
-        <option disabled>±UV fibroblast: later version</option>
       </select></div>
     <div class="grp"><label for="pw">IPA</label><input id="pw" class="wide" list="pws" placeholder="pathway (CA4c)"></div>
     <div class="grp"><label for="nar">Narrative</label><select id="nar"><option value="">Loading…</option></select></div>
@@ -127,15 +128,15 @@ ul.nl{margin:0;padding-left:1.1em;display:grid;gap:6px}
 <script src="https://cdn.jsdelivr.net/npm/cose-base@2.2.0/cose-base.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/cytoscape-fcose@2.2.0/cytoscape-fcose.js"></script>
 <script>
-const ARMS=['keratinocyte','T_cell','fibroblast','macrophage'];
-const ARM_LABEL={keratinocyte:'Keratinocyte',T_cell:'T cell',fibroblast:'Fibroblast',macrophage:'Macrophage',melanoma:'Melanoma cell'};
-const ARM_TOK={keratinocyte:'--kc',T_cell:'--tc',fibroblast:'--fb',macrophage:'--mac',melanoma:'--mel'};
+const ARMS=['keratinocyte','T_cell','B_cell','fibroblast','macrophage'];
+const ARM_LABEL={keratinocyte:'Keratinocyte',T_cell:'T cell',B_cell:'B cell',fibroblast:'Fibroblast',macrophage:'Macrophage',melanoma:'Melanoma cell'};
+const ARM_TOK={keratinocyte:'--kc',T_cell:'--tc',B_cell:'--bc',fibroblast:'--fb',macrophage:'--mac',melanoma:'--mel'};
 const STORY_LABEL={A_EGFR_ITGB8:'Story A · EGFR / ITGB8',B_immune:'Story B · immune',C_fibroblast:'Story C · fibroblast'};
 const DEPTH_LABEL={structure:'Structure (PDB)',full_text:'Full text read',abstract:'Abstract only'};
 const DEPTH_RANK={structure:3,full_text:2,abstract:1};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const $=id=>document.getElementById(id);
-let T={}; const tok=()=>{const cs=getComputedStyle(document.documentElement);const o={};['bg','panel','fg','muted','line','accent','warn','module','moduleLine','edge','na','naLine','ns','mel','kc','tc','fb','mac','up','down','mid'].forEach(k=>o[k]=cs.getPropertyValue('--'+k).trim());return o};
+let T={}; const tok=()=>{const cs=getComputedStyle(document.documentElement);const o={};['bg','panel','fg','muted','line','accent','warn','module','moduleLine','edge','na','naLine','ns','mel','kc','tc','fb','mac','bc','up','down','mid'].forEach(k=>o[k]=cs.getPropertyValue('--'+k).trim());return o};
 const armCol=a=>T[ARM_TOK[a].slice(2)];
 function mix(a,b,t){const p=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));const x=p(a),y=p(b);return '#'+x.map((v,i)=>Math.round(v+(y[i]-v)*t).toString(16).padStart(2,'0')).join('')}
 const uvCol=v=>{const t=Math.min(Math.abs(v)/2,1);return mix(T.mid,v>0?T.up:T.down,.25+.75*t)};
@@ -144,7 +145,7 @@ function seeded(seed){return()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(
 let D,cy,view='origin',mode='all',busy=false,home={},storyOn=null;
 const nodeById={};
 
-fetch('explorer_data_v16f.json').then(r=>r.json()).then(init).catch(e=>{$('status').textContent='Could not load the data file: '+e.message});
+fetch('explorer_data_v17c.json').then(r=>r.json()).then(init).catch(e=>{$('status').textContent='Could not load the data file: '+e.message});
 
 function init(data){
   D=data; T=tok();
@@ -152,7 +153,7 @@ function init(data){
   const merged={};D.edges.forEach(e=>{const k=[e.source,e.target].sort().join('__');if(merged[k])merged[k].rows.push(...e.rows.map(r=>({...r,mel:e.source})));else merged[k]={...e,id:k,rows:e.rows.map(r=>({...r,mel:e.source}))}});D.edges=Object.values(merged);
   const els=[];
   D.modules.forEach(m=>{const pw=(m.uv_moved.split(' | ')[0]||m.top_pathway);els.push({group:'nodes',data:{id:'m'+m.id,label:'M'+m.id+' · '+(pw.length>36?pw.slice(0,34)+'…':pw),isModule:1,mod:m.id,pad:16},selectable:false});els.push({group:'nodes',data:{id:'h'+m.id,isHalo:1,mod:'m'+m.id,label:'M'+m.id+' · '+(pw.length>36?pw.slice(0,34)+'…':pw),d:60},selectable:false})});
-  D.nodes.forEach(n=>els.push({group:'nodes',data:{id:n.id,label:n.id,parent:'m'+n.module,home:'m'+n.module,mel:n.melanoma?1:0,sec:n.source==='secreted'?1:0,fill:'#888888',c1:'#888888',c2:'#888888',c3:'#888888',c4:'#888888',s1:0,s2:0,s3:0,s4:0}}));
+  D.nodes.forEach(n=>els.push({group:'nodes',data:{id:n.id,label:n.id,parent:'m'+n.module,home:'m'+n.module,mel:n.melanoma?1:0,sec:n.source==='secreted'?1:0,fill:'#888888',c1:'#888888',c2:'#888888',c3:'#888888',c4:'#888888',c5:'#888888',s1:0,s2:0,s3:0,s4:0,s5:0}}));
   D.edges.forEach(e=>{const best=e.rows.map(r=>r.depth).sort((a,b)=>DEPTH_RANK[b]-DEPTH_RANK[a])[0];e.best=best;els.push({group:'edges',data:{id:e.id,source:e.source,target:e.target,depth:best},selectable:false})});
   cytoscape.use(cytoscapeFcose);
   cy=cytoscape({container:$('cy'),elements:els,style:styles(),wheelSensitivity:.25,boxSelectionEnabled:true,selectionType:'additive',minZoom:.08,maxZoom:3});
@@ -275,7 +276,7 @@ function fcoseOpts(o){return Object.assign({name:'fcose',animate:false,fit:false
 function styles(){return [
   {selector:'node',style:{'label':'data(label)','font-family':'Inter, system-ui, sans-serif','font-size':10,'color':T.fg,'text-valign':'bottom','text-margin-y':3,'width':18,'height':18,'border-width':0,
     'transition-property':'opacity, background-color, border-width, border-color','transition-duration':'300ms'}},
-  {selector:'node[!isModule][!isHalo]',style:{'background-color':'data(fill)','pie-size':'100%','pie-1-background-color':'data(c1)','pie-1-background-size':'data(s1)','pie-2-background-color':'data(c2)','pie-2-background-size':'data(s2)','pie-3-background-color':'data(c3)','pie-3-background-size':'data(s3)','pie-4-background-color':'data(c4)','pie-4-background-size':'data(s4)'}},
+  {selector:'node[!isModule][!isHalo]',style:{'background-color':'data(fill)','pie-size':'100%','pie-1-background-color':'data(c1)','pie-1-background-size':'data(s1)','pie-2-background-color':'data(c2)','pie-2-background-size':'data(s2)','pie-3-background-color':'data(c3)','pie-3-background-size':'data(s3)','pie-4-background-color':'data(c4)','pie-4-background-size':'data(s4)','pie-5-background-color':'data(c5)','pie-5-background-size':'data(s5)'}},
   {selector:'node[mel = 1]',style:{'width':28,'height':28,'font-size':11.5,'font-weight':600,'border-width':1.5,'border-color':T.panel}},
   {selector:'node[mel = 1][sec = 1]',style:{'shape':'round-rectangle','width':23,'height':23}},
   {selector:'node.na',style:{'background-color':T.na,'border-width':1.5,'border-style':'dashed','border-color':T.naLine,'color':T.muted}},
@@ -303,17 +304,22 @@ function styles(){return [
   {selector:'.gone',style:{'display':'none'}},
 ]}
 
+/* T-cell UV: the lymph-node T subset (CD8, CD4 conv, Treg) with the smallest padj */
+function bestT(n){const o=n.tc_uv||{};let b=null;for(const [k,v] of Object.entries(o)){if(!v||v.log2fc==null)continue;if(!b||(v.padj??1)<(b.padj??1))b={...v,subset:k}}return b}
 /* colour views: set node data used by the stylesheet */
 function paint(){
   cy.batch(()=>{cy.nodes('[!isModule][!isHalo]').forEach(el=>{
     const n=nodeById[el.id()]; el.removeClass('na ns');
-    const d={fill:T.mel,c1:T.mel,c2:T.mel,c3:T.mel,c4:T.mel,s1:0,s2:0,s3:0,s4:0};
+    const d={fill:T.mel,c1:T.mel,c2:T.mel,c3:T.mel,c4:T.mel,c5:T.mel,s1:0,s2:0,s3:0,s4:0,s5:0};
     if(view==='origin'){
       if(!n.melanoma){const a=n.receivers.length?n.receivers:['melanoma'];const s=100/a.length;a.forEach((r,i)=>{d['c'+(i+1)]=armCol(r);d['s'+(i+1)]=s});d.fill=armCol(a[0])}
     } else if(view==='uv_mel'){
       if(n.melanoma&&n.uv_melanoma!=null)d.fill=uvCol(n.uv_melanoma); else el.addClass('na');
     } else if(view==='uv_kc'){
       if(!n.melanoma&&n.receivers.includes('keratinocyte')&&n.kc_uv){ if(n.kc_uv.padj!=null&&n.kc_uv.padj<.05)d.fill=uvCol(n.kc_uv.log2fc); else el.addClass('ns')} else el.addClass('na');
+    } else {
+      const v=view==='uv_fb'?(n.receivers.includes('fibroblast')?n.fb_uv:null):view==='uv_bc'?(n.receivers.includes('B_cell')?n.bc_uv:null):(n.receivers.includes('T_cell')?bestT(n):null);
+      if(!n.melanoma&&v&&v.log2fc!=null){ if(v.padj!=null&&v.padj<.05)d.fill=uvCol(v.log2fc); else el.addClass('ns')} else el.addClass('na');
     }
     el.data(d);
   })});
@@ -325,7 +331,7 @@ function legend(){
    <div class="row"><span><i class="sw" style="background:${T.mel}"></i>melanoma surface</span><span><i class="sw sq" style="background:${T.mel}"></i>melanoma secreted</span><span>pie = partner on several cells</span></div>`;
   const edges=`<div class="row"><span><i class="ln" style="border-top-width:3px"></i>structure</span><span><i class="ln"></i>full text</span><span><i class="ln" style="border-top-style:dashed"></i>abstract only</span></div>`;
   const uv=src=>`<div class="row"><span>log2FC UV vs control</span><span>−2</span><i class="grad"></i><span>+2</span></div><div class="row"><span><i class="sw" style="background:${T.ns}"></i>not significant</span><span><i class="sw na"></i>not available</span><span class="src">${src}</span></div>`;
-  L.innerHTML=(view==='origin'?origin:view==='uv_mel'?uv('melanoma: surface log2FC (surface proteins), whole-cell lysate log2FC (secreted)'):uv('keratinocyte: J747P3 NHEK DESeq2, shrunk log2FC, padj < 0.05'))+edges;
+  L.innerHTML=(view==='origin'?origin:view==='uv_mel'?uv('melanoma: surface log2FC (surface proteins), whole-cell lysate log2FC (secreted)'):view==='uv_kc'?uv('keratinocyte: J747P3 NHEK DESeq2 (acute), shrunk log2FC, padj < 0.05'):view==='uv_fb'?uv('fibroblast: GSE268564 UVB-resistant vs young HDF, R DESeq2 (not acute), padj < 0.05'):view==='uv_tc'?uv('T cell: GSE272861 lymph node, per-mouse DESeq2, most significant of CD8 / CD4 / Treg (not acute)'):uv('B cell: GSE272861 lymph node, per-mouse DESeq2 (not acute)'))+edges;
 }
 
 function status(){const v=cy.nodes('[!isModule][!isHalo]').not('.faded').not('.gone'),e=cy.edges().not('.faded').filter(x=>!x.source().hasClass('gone')&&!x.target().hasClass('gone'));$('status').textContent=`${v.length} proteins · ${e.length} links${mode==='all'?'':mode==='subset'?' · selection':mode==='narr'?' · narrative':' · module focus'}`}
@@ -528,15 +534,20 @@ function proteinPanel(id){
   const u=n.uniprot;
   const loc=u?Object.entries({cell_membrane:'Cell membrane',secreted:'Secreted',TM:'Transmembrane',extracellular_domain:'Extracellular domain',GPI:'GPI-anchored',ER:'ER',mito:'Mitochondrion'}).filter(([k])=>u[k]==='True').map(([,v])=>v).join(', ')||'No flag set':null;
   const kc=n.receivers.includes('keratinocyte')&&n.kc_uv?`${fmt(n.kc_uv.log2fc)} (padj ${n.kc_uv.padj??'NA'})`:null;
+  const dv=v=>v&&v.log2fc!=null?`${fmt(v.log2fc)} (padj ${v.padj??'NA'})`:null;
+  const fb=n.receivers.includes('fibroblast')?dv(n.fb_uv):null;
+  const tcs=n.receivers.includes('T_cell')&&n.tc_uv?Object.entries({CD8_T:'CD8',CD4_Tconv:'CD4',Treg:'Treg'}).map(([k,l])=>n.tc_uv[k]&&n.tc_uv[k].log2fc!=null?`${l} ${fmt(n.tc_uv[k].log2fc)} (padj ${n.tc_uv[k].padj??'NA'}, ${n.tc_uv[k].cpm} CPM)`:null).filter(Boolean).join('<br>'):null;
+  const bc=n.receivers.includes('B_cell')&&n.bc_uv&&n.bc_uv.log2fc!=null?`${fmt(n.bc_uv.log2fc)} (padj ${n.bc_uv.padj??'NA'}, ${n.bc_uv.cpm} CPM)`:null;
   const na='<span class="missing">not available</span>';
   $('panel').innerHTML=`
    <div><h3>${n.melanoma?'Melanoma protein':'Partner protein'} · M${n.module}</h3><h2>${esc(id)}</h2></div>
-   <div><h3>Origin cell</h3>${chipsFor(n.melanoma?['melanoma']:n.receivers)}<p class="src">${n.melanoma?(n.source==='secreted'?'UV-significant in whole-cell lysate, can be secreted':'UV-significant surface protein (364 list)'):'Receiver cells expressing the partner (HPA nCPM ≥ 10, keratinocytes J747P3)'}</p></div>
+   <div><h3>Origin cell</h3>${chipsFor(n.melanoma?['melanoma']:n.receivers)}<p class="src">${n.melanoma?(n.source==='secreted'?'UV-significant in whole-cell lysate, can be secreted':'UV-significant surface protein (364 list)'):'Receiver cells expressing the partner (keratinocytes J747P3 and fibroblasts GSE268564: CPM ≥ 1 in all replicates; T and B cells GSE272861 lymph node: CPM ≥ 1 in all mice, mean ≥ 5, ≥ 5% of top cell type; macrophages HPA nCPM ≥ 10)'}</p></div>
    <div><h3>±UV</h3><dl class="kv">
      <dt>Melanoma</dt><dd>${n.melanoma&&n.uv_melanoma!=null?fmt(n.uv_melanoma)+' log2FC':na}</dd>
      <dt>Keratinocyte</dt><dd>${kc||na}</dd>
-     <dt>T cell</dt><dd>${na}</dd><dt>Macrophage</dt><dd>${na}</dd><dt>Fibroblast</dt><dd><span class="missing">later version</span></dd></dl>
-     <p class="src">Melanoma: Krijgsveld proteomics (surface or lysate). Keratinocyte: J747P3 NHEK DESeq2.</p></div>
+     <dt>Fibroblast</dt><dd>${fb||na}</dd>
+     <dt>T cell</dt><dd>${tcs||na}</dd><dt>B cell</dt><dd>${bc||na}</dd><dt>Macrophage</dt><dd>${na}</dd></dl>
+     <p class="src">Melanoma: Krijgsveld proteomics (surface or lysate, not acute). Keratinocyte: J747P3 NHEK DESeq2 (acute). Fibroblast: GSE268564 R DESeq2 (not acute). T and B cells: GSE272861 mouse lymph node, per-mouse pseudo-bulk DESeq2, mouse orthologue (not acute).</p></div>
    <div><h3>Location</h3>${n.up&&n.up.location?esc(n.up.location):'<span class="missing">No location in UniProt</span>'}
      ${n.up?`<div class="chips" style="margin-top:4px">${[n.up.tm&&'Transmembrane',n.up.gpi&&'GPI anchor',n.up.sp&&'Signal peptide'].filter(Boolean).map(t=>`<span class="chip">${t}</span>`).join('')}</div>`:''}
      <p class="src">Source: UniProt ${n.up?`<a href="https://www.uniprot.org/uniprotkb/${encodeURIComponent(n.up.acc)}/entry" target="_blank" rel="noopener">${esc(n.up.acc)}</a>, release ${esc(n.up.release)}`:''} (subcellular location). Other sources: to be added beside it.</p></div>
@@ -552,7 +563,7 @@ function modulePanel(m,keep){
    `;
 }
 function defaultPanel(){
-  $('panel').innerHTML=`<div><h3>Version 1</h3><h2>How to use</h2></div>
+  $('panel').innerHTML=`<div><h3>Version 1m · table v17c</h3><h2>How to use</h2></div>
    <ul style="margin:0;padding-left:1.2em;display:grid;gap:4px">
     <li><b>Shift + drag</b> to box-select proteins, or click two or more. The rest greys out and the selection re-arranges.</li>
     <li><b>Click a module</b> circle: it moves to the centre with its direct partners around it. <b>Drag</b> a circle and the others re-arrange around it. Linked modules sit in the middle; modules with no link to the others pack in close around them. <b>Reset</b> puts every module back where it started.</li>
@@ -560,7 +571,7 @@ function defaultPanel(){
     <li><b>Find</b> a gene, or a <b>path</b> between two genes.</li>
     <li><b>IPA</b> pathway highlights inside whatever is on screen. <b>Narrative</b> shows one UVB crosstalk hypothesis step by step, cells in columns, coloured by ±UV.</li>
     <li><b>Colour</b>: origin cell or ±UV. Esc goes back to the whole network.</li></ul>
-   <p class="src">Data: ${esc(D.version)}. ${D.nodes.length} proteins and ${D.edges.length} links: the whole slide 13 network.</p>`;
+   <p class="src">Data: ${esc(D.version)}. ${D.nodes.length} proteins and ${D.edges.length} links: all neighbour pairs of the focus set. New in v17b: B-cell and lymph-node T-cell receivers, ±UV for fibroblasts, T and B cells, 19 new and 19 removed pairs (new ones are marked in the link window). v17c (29 Nov): every link's key paper now matches the table; 9 links got the paper for the right integrin, 2 full papers read (ICAM1–SPN confirmed, ITGB3–FCER2 still weak). Narratives are from v16 and are on hold.</p>`;
 }
 
 /* -------- interaction window with sketch -------- */
@@ -656,9 +667,9 @@ function openEdge(id){
       <dl class="kv">
         <dt>Pair</dt><dd>${esc(r.mel)} (melanoma) – ${esc(r.partner)}</dd>
         <dt>Kind of binding</dt><dd><b>${esc(s.kind)}</b>${r.kind_note?' · '+esc(r.kind_note):''}<br><span class="src">Set from the quote and the two proteins' roles (Claude, 25 Nov; to be reviewed).</span></dd>
-        <dt>Receiver cells</dt><dd>${chipsFor(r.arms)}</dd>
+        <dt>Receiver cells</dt><dd>${chipsFor(r.arms)}</dd>${r.new_v17b?'<dt>Status</dt><dd><b>New in v17b</b> (29 Nov)</dd>':''}${r.table_key_pmid_v17b?`<dt>Note</dt><dd>Table v17b key paper is PMID ${esc(r.table_key_pmid_v17b)}; this window shows the paper its quote comes from. To be reconciled.</dd>`:''}
         <dt>Evidence</dt><dd><span class="d-${r.depth}">${DEPTH_LABEL[r.depth]}</span> · ${esc(r.evidence_type||'type not recorded')} · verdict ${esc(r.verdict||'')}</dd>
-        <dt>Key paper</dt><dd>${esc(r.reference)}<br><i>${esc(r.title)}</i><br>${pm}${pdb?' · '+pdb:''}</dd>
+        <dt>Key paper</dt><dd>${esc(r.reference)}<br><i>${esc(r.title)}</i><br>${pm}${pdb?' · '+pdb:''}${r.pdf?`<br><span class="src">PDF on the lab PC: references/${esc(r.pdf)}</span>`:''}</dd>
         <dt>Quote</dt><dd>${quoteHtml(r)}</dd>
         <dt>Our audit note</dt><dd>${esc(r.justification)}</dd>
         ${r.caveats?`<dt>Caveat</dt><dd>${esc(r.caveats)}</dd>`:''}
@@ -687,7 +698,7 @@ async function openNarrative(id){
   const pos={};N.columns.forEach((c,i)=>{const g=N.nodes.filter(n=>n.col===c.id);g.forEach((n,k)=>pos[n.gene]={x:i*COLX,y:(k-(g.length-1)/2)*95})});
   cy.batch(()=>{N.nodes.forEach(n=>{const el=cy.getElementById(n.gene);if(!el.length)return;el.removeClass('na ns');const v=n.uv;
       const has=v&&v.log2fc!=null;if(!has)el.addClass('na');else if(!v.sig)el.addClass('ns');
-      el.data({fill:has&&v.sig?uvCol(v.log2fc):T.ns,s1:0,s2:0,s3:0,s4:0,label:n.gene+'\n'+(has?fmt(v.log2fc)+(v.sig?'':' ns'):'no UV data')});el.addClass('nlab')});
+      el.data({fill:has&&v.sig?uvCol(v.log2fc):T.ns,s1:0,s2:0,s3:0,s4:0,s5:0,label:n.gene+'\n'+(has?fmt(v.log2fc)+(v.sig?'':' ns'):'no UV data')});el.addClass('nlab')});
     cy.edges().filter(e=>eids.has(e.id())).forEach(e=>e.addClass('q-'+edgeQC(D.edges.find(d=>d.id===e.id()))))});
   narOn=N;narStep=0;mode='narr';status();
   await animateTo(pos,keep);busy=false;narHeaders();narPanel();
