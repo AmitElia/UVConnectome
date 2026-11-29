@@ -8,7 +8,7 @@ Open the site: https://amitelia.github.io/UVConnectome/
 - **Network:** 298 proteins and 329 links (pair table v17c, 29 Nov 2026), grouped into 49 modules (23 modules and 26 small groups).
 - **Proteins:** melanoma proteins (surface proteome, or a whole-cell lysate of proteins that can be secreted), plus their binding partners on keratinocytes, T cells, B cells, fibroblasts and macrophages.
 - **Links:** each link is a binding pair confirmed in the literature. Its popup gives a quoted sentence (from the abstract, full text, a supplementary table or the PDB entry), the key paper, and the kind of binding with a sketch.
-- **Colour views:** origin cell, or the change in expression after UV for melanoma (proteomics), keratinocytes (RNA-seq, acute), fibroblasts (GSE268564, not acute) and lymph-node T and B cells (GSE272861 pseudo-bulk, not acute).
+- **Colour views:** origin cell, or the change in expression after UV for melanoma (proteomics), keratinocytes (RNA-seq, acute), fibroblasts (GSE268564, not acute) and lymph-node T and B cells (GSE272861 pseudo-bulk, not acute). An all-cells view shows them together: each partner gets a ring split like its origin-cell pie, one segment per cell type coloured by that cell's UV change, and melanoma proteins are filled by their own UV change.
 - **Pathways:** IPA pathway membership (CA4c).
 
 ## Files

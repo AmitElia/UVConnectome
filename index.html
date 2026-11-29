@@ -101,6 +101,7 @@ ul.nl{margin:0;padding-left:1.1em;display:grid;gap:6px}
         <option value="uv_fb">±UV fibroblast (GSE268564)</option>
         <option value="uv_tc">±UV T cell (lymph node)</option>
         <option value="uv_bc">±UV B cell (lymph node)</option>
+        <option value="uv_all">±UV all cells (rings + melanoma)</option>
         <option disabled>±UV macrophage: not available</option>
       </select></div>
     <div class="grp"><label for="pw">IPA</label><input id="pw" class="wide" list="pws" placeholder="pathway (CA4c)"></div>
@@ -281,6 +282,7 @@ function styles(){return [
   {selector:'node[mel = 1][sec = 1]',style:{'shape':'round-rectangle','width':23,'height':23}},
   {selector:'node.na',style:{'background-color':T.na,'border-width':1.5,'border-style':'dashed','border-color':T.naLine,'color':T.muted}},
   {selector:'node.ns',style:{'background-color':T.ns}},
+  {selector:'node.ring',style:{'background-image':'data(bg)','background-fit':'contain','background-clip':'none','background-opacity':0,'border-width':0,'pie-size':'0%','width':34,'height':34}},
   {selector:'node[?isModule]',style:{'shape':'round-rectangle','events':'no','background-opacity':0,'border-width':0,'text-opacity':0,'background-color':T.module,'background-opacity':.7,'border-width':1,'border-color':T.moduleLine,'label':'data(label)','text-valign':'top','text-halign':'center','text-margin-y':-4,'font-family':'Space Grotesk, system-ui, sans-serif','font-size':12,'font-weight':600,'color':T.muted,'padding':'data(pad)','pie-size':'0%'}},
   {selector:'node[?isModule], node[?isModule].focus, node[?isModule].ghost',style:{'background-opacity':0,'border-width':0,'text-opacity':0,'label':''}},
   {selector:'node[?isHalo]',style:{'shape':'ellipse','width':'data(d)','height':'data(d)','background-color':T.module,'background-opacity':.55,'border-width':1,'border-color':T.moduleLine,'label':'data(label)','text-valign':'top','text-halign':'center','text-margin-y':-4,'font-family':'Space Grotesk, system-ui, sans-serif','font-size':12,'font-weight':600,'color':T.muted,'z-compound-depth':'bottom','z-index':0,'pie-size':'0%','transition-property':'opacity, border-color, border-width','transition-duration':'300ms'}},
@@ -307,9 +309,23 @@ function styles(){return [
 /* T-cell UV: the lymph-node T subset (CD8, CD4 conv, Treg) with the smallest padj */
 function bestT(n){const o=n.tc_uv||{};let b=null;for(const [k,v] of Object.entries(o)){if(!v||v.log2fc==null)continue;if(!b||(v.padj??1)<(b.padj??1))b={...v,subset:k}}return b}
 /* colour views: set node data used by the stylesheet */
+/* all-cells ring: inner pie = receiver cells (origin colours), outer ring = the same slices coloured by each cell's UV change */
+function armUV(n,a){const v=a==='keratinocyte'?n.kc_uv:a==='fibroblast'?n.fb_uv:a==='T_cell'?bestT(n):a==='B_cell'?n.bc_uv:null;return v&&v.log2fc!=null?v:null}
+function ringSVG(n){
+  const A=n.receivers.length?n.receivers:['melanoma'],k=A.length,c=50,ri=25,ro=29,rr=48;
+  const P=(r,a)=>[(c+r*Math.sin(a)).toFixed(2),(c-r*Math.cos(a)).toFixed(2)];
+  const seg=(r1,r2,a0,a1)=>{if(k===1){return `M${c},${c-r2} A${r2},${r2} 0 1 1 ${c-0.01},${c-r2} Z`+(r1>0?` M${c},${c-r1} A${r1},${r1} 0 1 0 ${c+0.01},${c-r1} Z`:'')}
+    const L=a1-a0>Math.PI?1:0,[x1,y1]=P(r2,a0),[x2,y2]=P(r2,a1),[x3,y3]=P(r1,a1),[x4,y4]=P(r1,a0);return `M${x1},${y1} A${r2},${r2} 0 ${L} 1 ${x2},${y2} L${x3},${y3} A${r1},${r1} 0 ${L} 0 ${x4},${y4} Z`};
+  let g='',gap=k>1?.04:0;
+  A.forEach((a,i)=>{const a0=2*Math.PI*i/k,a1=2*Math.PI*(i+1)/k;g+=`<path d="${seg(0.01,ri,a0,a1)}" fill="${armCol(a)}"/>`;
+    const v=armUV(n,a);
+    if(!v)g+=`<path d="${seg(ro,rr,a0+gap,a1-gap)}" fill="${T.na}" fill-rule="evenodd" stroke="${T.naLine}" stroke-width="2" stroke-dasharray="5 4"/>`;
+    else g+=`<path d="${seg(ro,rr,a0+gap,a1-gap)}" fill-rule="evenodd" fill="${v.padj!=null&&v.padj<.05?uvCol(v.log2fc):T.ns}"/>`});
+  return 'data:image/svg+xml;utf8,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100">${g}</svg>`);
+}
 function paint(){
   cy.batch(()=>{cy.nodes('[!isModule][!isHalo]').forEach(el=>{
-    const n=nodeById[el.id()]; el.removeClass('na ns');
+    const n=nodeById[el.id()]; el.removeClass('na ns ring');
     const d={fill:T.mel,c1:T.mel,c2:T.mel,c3:T.mel,c4:T.mel,c5:T.mel,s1:0,s2:0,s3:0,s4:0,s5:0};
     if(view==='origin'){
       if(!n.melanoma){const a=n.receivers.length?n.receivers:['melanoma'];const s=100/a.length;a.forEach((r,i)=>{d['c'+(i+1)]=armCol(r);d['s'+(i+1)]=s});d.fill=armCol(a[0])}
@@ -317,6 +333,9 @@ function paint(){
       if(n.melanoma&&n.uv_melanoma!=null)d.fill=uvCol(n.uv_melanoma); else el.addClass('na');
     } else if(view==='uv_kc'){
       if(!n.melanoma&&n.receivers.includes('keratinocyte')&&n.kc_uv){ if(n.kc_uv.padj!=null&&n.kc_uv.padj<.05)d.fill=uvCol(n.kc_uv.log2fc); else el.addClass('ns')} else el.addClass('na');
+    } else if(view==='uv_all'){
+      if(n.melanoma){ if(n.uv_melanoma!=null)d.fill=uvCol(n.uv_melanoma); else el.addClass('na')}
+      else {d.bg=ringSVG(n);el.addClass('ring')}
     } else {
       const v=view==='uv_fb'?(n.receivers.includes('fibroblast')?n.fb_uv:null):view==='uv_bc'?(n.receivers.includes('B_cell')?n.bc_uv:null):(n.receivers.includes('T_cell')?bestT(n):null);
       if(!n.melanoma&&v&&v.log2fc!=null){ if(v.padj!=null&&v.padj<.05)d.fill=uvCol(v.log2fc); else el.addClass('ns')} else el.addClass('na');
@@ -331,7 +350,7 @@ function legend(){
    <div class="row"><span><i class="sw" style="background:${T.mel}"></i>melanoma surface</span><span><i class="sw sq" style="background:${T.mel}"></i>melanoma secreted</span><span>pie = partner on several cells</span></div>`;
   const edges=`<div class="row"><span><i class="ln" style="border-top-width:3px"></i>structure</span><span><i class="ln"></i>full text</span><span><i class="ln" style="border-top-style:dashed"></i>abstract only</span></div>`;
   const uv=src=>`<div class="row"><span>log2FC UV vs control</span><span>−2</span><i class="grad"></i><span>+2</span></div><div class="row"><span><i class="sw" style="background:${T.ns}"></i>not significant</span><span><i class="sw na"></i>not available</span><span class="src">${src}</span></div>`;
-  L.innerHTML=(view==='origin'?origin:view==='uv_mel'?uv('melanoma: surface log2FC (surface proteins), whole-cell lysate log2FC (secreted)'):view==='uv_kc'?uv('keratinocyte: J747P3 NHEK DESeq2 (acute), shrunk log2FC, padj < 0.05'):view==='uv_fb'?uv('fibroblast: GSE268564 UVB-resistant vs young HDF, R DESeq2 (not acute), padj < 0.05'):view==='uv_tc'?uv('T cell: GSE272861 lymph node, per-mouse DESeq2, most significant of CD8 / CD4 / Treg (not acute)'):uv('B cell: GSE272861 lymph node, per-mouse DESeq2 (not acute)'))+edges;
+  L.innerHTML=(view==='origin'?origin:view==='uv_mel'?uv('melanoma: surface log2FC (surface proteins), whole-cell lysate log2FC (secreted)'):view==='uv_kc'?uv('keratinocyte: J747P3 NHEK DESeq2 (acute), shrunk log2FC, padj < 0.05'):view==='uv_fb'?uv('fibroblast: GSE268564 UVB-resistant vs young HDF, R DESeq2 (not acute), padj < 0.05'):view==='uv_tc'?uv('T cell: GSE272861 lymph node, per-mouse DESeq2, most significant of CD8 / CD4 / Treg (not acute)'):view==='uv_bc'?uv('B cell: GSE272861 lymph node, per-mouse DESeq2 (not acute)'):uv('melanoma proteins: filled by their own UV change · partners: inner pie = receiver cells, outer ring = each cell\'s UV change (T = most significant of CD8/CD4/Treg)')+`<div class="row">${ARMS.map(a=>`<span><i class="sw" style="background:${armCol(a)}"></i>${ARM_LABEL[a]}</span>`).join('')}</div>`)+edges;
 }
 
 function status(){const v=cy.nodes('[!isModule][!isHalo]').not('.faded').not('.gone'),e=cy.edges().not('.faded').filter(x=>!x.source().hasClass('gone')&&!x.target().hasClass('gone'));$('status').textContent=`${v.length} proteins · ${e.length} links${mode==='all'?'':mode==='subset'?' · selection':mode==='narr'?' · narrative':' · module focus'}`}
@@ -563,14 +582,14 @@ function modulePanel(m,keep){
    `;
 }
 function defaultPanel(){
-  $('panel').innerHTML=`<div><h3>Version 1m · table v17c</h3><h2>How to use</h2></div>
+  $('panel').innerHTML=`<div><h3>Version 1n · table v17c</h3><h2>How to use</h2></div>
    <ul style="margin:0;padding-left:1.2em;display:grid;gap:4px">
     <li><b>Shift + drag</b> to box-select proteins, or click two or more. The rest greys out and the selection re-arranges.</li>
     <li><b>Click a module</b> circle: it moves to the centre with its direct partners around it. <b>Drag</b> a circle and the others re-arrange around it. Linked modules sit in the middle; modules with no link to the others pack in close around them. <b>Reset</b> puts every module back where it started.</li>
     <li><b>Hover</b> a protein or link for a short card; <b>click</b> for the full card or the interaction window.</li>
     <li><b>Find</b> a gene, or a <b>path</b> between two genes.</li>
     <li><b>IPA</b> pathway highlights inside whatever is on screen. <b>Narrative</b> shows one UVB crosstalk hypothesis step by step, cells in columns, coloured by ±UV.</li>
-    <li><b>Colour</b>: origin cell or ±UV. Esc goes back to the whole network.</li></ul>
+    <li><b>Colour</b>: origin cell or ±UV; <b>±UV all cells</b> shows every cell type at once (ring around each partner) with melanoma proteins in their own UV colour. Esc goes back to the whole network.</li></ul>
    <p class="src">Data: ${esc(D.version)}. ${D.nodes.length} proteins and ${D.edges.length} links: all neighbour pairs of the focus set. New in v17b: B-cell and lymph-node T-cell receivers, ±UV for fibroblasts, T and B cells, 19 new and 19 removed pairs (new ones are marked in the link window). v17c (29 Nov): every link's key paper now matches the table; 9 links got the paper for the right integrin, 2 full papers read (ICAM1–SPN confirmed, ITGB3–FCER2 still weak). Narratives are from v16 and are on hold.</p>`;
 }
 
@@ -698,7 +717,7 @@ async function openNarrative(id){
   const pos={};N.columns.forEach((c,i)=>{const g=N.nodes.filter(n=>n.col===c.id);g.forEach((n,k)=>pos[n.gene]={x:i*COLX,y:(k-(g.length-1)/2)*95})});
   cy.batch(()=>{N.nodes.forEach(n=>{const el=cy.getElementById(n.gene);if(!el.length)return;el.removeClass('na ns');const v=n.uv;
       const has=v&&v.log2fc!=null;if(!has)el.addClass('na');else if(!v.sig)el.addClass('ns');
-      el.data({fill:has&&v.sig?uvCol(v.log2fc):T.ns,s1:0,s2:0,s3:0,s4:0,s5:0,label:n.gene+'\n'+(has?fmt(v.log2fc)+(v.sig?'':' ns'):'no UV data')});el.addClass('nlab')});
+      el.removeClass('ring');el.data({fill:has&&v.sig?uvCol(v.log2fc):T.ns,s1:0,s2:0,s3:0,s4:0,s5:0,label:n.gene+'\n'+(has?fmt(v.log2fc)+(v.sig?'':' ns'):'no UV data')});el.addClass('nlab')});
     cy.edges().filter(e=>eids.has(e.id())).forEach(e=>e.addClass('q-'+edgeQC(D.edges.find(d=>d.id===e.id()))))});
   narOn=N;narStep=0;mode='narr';status();
   await animateTo(pos,keep);busy=false;narHeaders();narPanel();
