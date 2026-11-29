@@ -6,7 +6,7 @@
 :root{
   --bg:#f4f6f8; --panel:#ffffff; --fg:#1f2933; --muted:#5f6b78; --line:#d9e0e7; --accent:#0b6e99; --warn:#9a5600;
   --module:#e9eef3; --moduleLine:#c3ced9; --edge:#8796a5; --na:#ffffff; --naLine:#a3adb8; --ns:#dde2e7;
-  --mel:#37474f; --kc:#c97b2a; --tc:#6a4c93; --fb:#2a7f62; --mac:#b23a48; --bc:#1f7a8c;
+  --mel:#37474f; --kc:#c97b2a; --tc:#6a4c93; --fb:#2a7f62; --mac:#7a5230; --bc:#c9a227;
   --up:#c0392b; --down:#2e6fb7; --mid:#eef0f2;
   --display:"Space Grotesk",system-ui,sans-serif; --body:"Inter",system-ui,sans-serif;
   color-scheme:light;
@@ -14,12 +14,12 @@
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
   --bg:#0e1726; --panel:#15213a; --fg:#e4e9f2; --muted:#9aa8bd; --line:#26344f; --accent:#5cb8e0; --warn:#e3a35a;
   --module:#1b2945; --moduleLine:#33446a; --edge:#7889a3; --na:#15213a; --naLine:#5f6e86; --ns:#334160;
-  --mel:#a9bccb; --kc:#e0974b; --tc:#a58bd0; --fb:#4fb592; --mac:#e06b7a; --bc:#4fb3c8;
+  --mel:#a9bccb; --kc:#e0974b; --tc:#a58bd0; --fb:#4fb592; --mac:#b08968; --bc:#e3c75a;
   --up:#e5614f; --down:#5b9be0; --mid:#26344f; color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#0e1726; --panel:#15213a; --fg:#e4e9f2; --muted:#9aa8bd; --line:#26344f; --accent:#5cb8e0; --warn:#e3a35a;
   --module:#1b2945; --moduleLine:#33446a; --edge:#7889a3; --na:#15213a; --naLine:#5f6e86; --ns:#334160;
-  --mel:#a9bccb; --kc:#e0974b; --tc:#a58bd0; --fb:#4fb592; --mac:#e06b7a; --bc:#4fb3c8;
+  --mel:#a9bccb; --kc:#e0974b; --tc:#a58bd0; --fb:#4fb592; --mac:#b08968; --bc:#e3c75a;
   --up:#e5614f; --down:#5b9be0; --mid:#26344f; color-scheme:dark}
 [hidden]{display:none!important}
 html,body{height:100%}
@@ -216,7 +216,7 @@ function layoutGroups(groups){
     const lp={};ch.forEach(n=>ids.add(n.id()));
     if(ch.length===1)lp[ch[0].id()]={x:0,y:0};
     else{const R=Math.random;Math.random=seeded(16+k);ch.union(ch.edgesWith(ch)).layout(fcoseOpts({quality:'proof',randomize:true,idealEdgeLength:58,nodeRepulsion:7000,tile:true,packComponents:true})).run();Math.random=R;
-      ch.forEach(n=>lp[n.id()]={...n.position()});spreadLeaves(ch,lp)}
+      ch.forEach(n=>lp[n.id()]={...n.position()});spreadLeaves(ch,lp);declutter(ch,lp)}
     let x1=1e9,y1=1e9,x2=-1e9,y2=-1e9;Object.values(lp).forEach(p=>{x1=Math.min(x1,p.x);x2=Math.max(x2,p.x);y1=Math.min(y1,p.y);y2=Math.max(y2,p.y)});
     const cx=(x1+x2)/2,cyy=(y1+y2)/2;Object.values(lp).forEach(p=>{p.x-=cx;p.y-=cyy});
     const w=x2-x1+40,h=y2-y1+44;lps[m.id()]=lp;
@@ -370,6 +370,16 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
 function unhide(){const g=cy.elements('.gone, .fadeout');if(!g.length)return;g.removeClass('gone');requestAnimationFrame(()=>g.removeClass('fadeout'))}
 async function hideSoft(eles){if(!eles.length)return;eles.addClass('fadeout');await wait(280);eles.addClass('gone')}
 /* a hub's single-partner neighbours are spread evenly in the free side of the hub (fcose tends to bunch them) */
+/* label-aware spacing: each protein is a box (dot + name underneath); boxes are pushed apart until none overlap */
+function declutter(nodes,pos){
+  const B=nodes.map(n=>{const m=n.data('mel');return {id:n.id(),w:Math.max(m?30:22,n.id().length*(m?7.6:6.4)+10),h:m?44:36}});
+  for(let it=0;it<120;it++){let moved=0;
+    for(let i=0;i<B.length;i++)for(let j=i+1;j<B.length;j++){const a=pos[B[i].id],b=pos[B[j].id];if(!a||!b)continue;
+      let dx=b.x-a.x,dy=b.y-a.y;const ox=(B[i].w+B[j].w)/2-Math.abs(dx),oy=(B[i].h+B[j].h)/2-Math.abs(dy);
+      if(ox<=0||oy<=0)continue;moved=1;
+      if(ox<oy){const s=(dx>=0?1:-1)*(ox/2+.5);a.x-=s;b.x+=s}else{const s=(dy>=0?1:-1)*(oy/2+.5);a.y-=s;b.y+=s}}
+    if(!moved)break}
+}
 function spreadLeaves(nodes,pos){
   const set=new Set(nodes.map(n=>n.id()));
   const P=id=>pos[id]||cy.getElementById(id).position();
@@ -424,7 +434,7 @@ async function focusModule(par){
   inner.union(inner.edgesWith(inner)).layout(fcoseOpts({quality:'proof',randomize:true,idealEdgeLength:58,nodeRepulsion:7000,tile:true})).run();
   Math.random=R0;
   const pos={};inner.forEach(n=>pos[n.id()]={...n.position()});
-  spreadLeaves(inner,pos);
+  spreadLeaves(inner,pos);declutter(inner,pos);
   let bx1=1e9,by1=1e9,bx2=-1e9,by2=-1e9;Object.values(pos).forEach(p=>{bx1=Math.min(bx1,p.x);bx2=Math.max(bx2,p.x);by1=Math.min(by1,p.y);by2=Math.max(by2,p.y)});
   const cx=(bx1+bx2)/2,cyy=(by1+by2)/2;Object.values(pos).forEach(p=>{p.x-=cx;p.y-=cyy});
   const fw=bx2-bx1+40,fh=by2-by1+44,pads={[par.id()]:padFor(fw,fh)},circles=[{x:0,y:0,r:radOf(pos)+8}];
@@ -583,7 +593,7 @@ function modulePanel(m,keep){
    `;
 }
 function defaultPanel(){
-  $('panel').innerHTML=`<div><h3>Version 1o · table v17c</h3><h2>How to use</h2></div>
+  $('panel').innerHTML=`<div><h3>Version 1p · table v17c</h3><h2>How to use</h2></div>
    <ul style="margin:0;padding-left:1.2em;display:grid;gap:4px">
     <li><b>Shift + drag</b> to box-select proteins, or click two or more. The rest greys out and the selection re-arranges.</li>
     <li><b>Click a module</b> circle: it moves to the centre with its direct partners around it. <b>Drag</b> a circle and the others re-arrange around it. Linked modules sit in the middle; modules with no link to the others pack in close around them. <b>Reset</b> puts every module back where it started.</li>
