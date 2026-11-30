@@ -10,6 +10,8 @@ Open the site: https://amitelia.github.io/UVConnectome/
 - **Links:** each link is a binding pair confirmed in the literature. Its popup gives a quoted sentence (from the abstract, full text, a supplementary table or the PDB entry), the key paper, and the kind of binding with a sketch.
 - **Colour views:** origin cell, or the change in expression after UV for melanoma (proteomics), keratinocytes (RNA-seq, acute), fibroblasts (GSE268564, not acute) and lymph-node T and B cells (GSE272861 pseudo-bulk, not acute). An all-cells view shows them together: each partner gets a ring split like its origin-cell pie, one segment per cell type coloured by that cell's UV change, and melanoma proteins are filled by their own UV change.
 - **Pathways:** IPA pathway membership (CA4c).
+- **Membrane view:** a toggle that redraws whatever is on screen (a selection, a centred module, a found gene or path; up to 80 proteins) as cells: the melanoma cell in the middle, one membrane arch per neighbour cell type, and the extracellular matrix between them. Each protein is placed by its UniProt subcellular location (membrane protein through the bilayer, secreted in the fluid or ECM; proteins with both forms are drawn twice), its shape shows its role in the binding kind, and its colour is its UV change in that cell. Clicking a line plays an animation of the two proteins binding, with the quote and key paper.
+- **Narratives:** the earlier step-by-step narratives are switched off while new ones that include the UV layer are written.
 
 ## Files
 - `index.html`: the page. It loads Cytoscape.js 3.30.2 and fcose 2.2.0 from the jsDelivr CDN.
