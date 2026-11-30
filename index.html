@@ -86,18 +86,19 @@ ul.nl{margin:0;padding-left:1.1em;display:grid;gap:6px}
 .qbadge{display:inline-block;font-size:12px;font-weight:600;padding:1px 7px;border-radius:9px;border:1px solid currentColor}
 .q-ok{color:#2e7d4f}.q-warn{color:var(--warn,#b26a00)}
 #mv{position:absolute;inset:0;background:var(--extra);z-index:3;display:grid}
-#mvsvg{position:absolute;top:26px;left:0;bottom:0;right:300px}
+#mvsvg{position:absolute;top:26px;left:0;bottom:0;right:350px}
 #mvsvg svg{width:100%;height:100%;display:block}
 #mvmsg{align-self:center;justify-self:center;max-width:420px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 16px;z-index:1}
 #mvmsg h3{margin:0 0 4px}
 #mvbar{position:absolute;top:8px;left:10px;font-size:12px;color:var(--muted);z-index:2}
-#mvleg{position:absolute;right:10px;top:8px;width:280px;max-width:calc(100% - 20px);max-height:calc(100% - 20px);overflow:auto;background:color-mix(in srgb,var(--panel) 92%,transparent);border:1px solid var(--line);border-radius:6px;padding:7px 9px;font-size:11.5px;z-index:2}
+#mvleg{position:absolute;right:10px;top:8px;width:330px;max-width:calc(100% - 20px);max-height:calc(100% - 20px);overflow:auto;background:color-mix(in srgb,var(--panel) 92%,transparent);border:1px solid var(--line);border-radius:6px;padding:7px 9px;font-size:11.5px;z-index:2}
 #mvleg summary{cursor:pointer;font-weight:600}
 @media (max-width:1100px){#mvsvg{right:0}#mvleg{top:auto;bottom:10px}}
 .mvleg{display:grid;grid-template-columns:1fr 1fr;gap:2px 10px;margin:6px 0}
 .mvleg span{display:flex;align-items:center;gap:6px}
 #mvtip{position:absolute;pointer-events:none;z-index:6;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:7px 9px;font-size:12px;box-shadow:0 4px 14px rgb(0 0 0 / .12);max-width:270px}
 #mvpop{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(500px,calc(100% - 24px));max-height:calc(100% - 24px);overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;z-index:7;box-shadow:0 8px 30px rgb(0 0 0 / .25);display:grid;gap:8px}
+.skcap{font-size:12px;margin:4px 0 0;text-align:center}table.mvt{border-collapse:collapse;width:100%;font-size:11px;margin:4px 0}table.mvt th,table.mvt td{padding:2px 3px;border-bottom:1px solid var(--line);text-align:right}table.mvt th:first-child{text-align:left}table.mvt thead th{font-weight:600;color:var(--muted);font-size:10px;vertical-align:bottom}.up{color:var(--up)}.dn{color:var(--down)}ul.who{margin:0;padding-left:1.1em}ul.who li{margin:2px 0}
 #mvpop header{display:flex;justify-content:space-between;gap:8px;align-items:center}
 .mvdim{opacity:.1} .mvhl{stroke-width:2.8!important;opacity:1!important;stroke:var(--accent)}
 .mvA{animation:mvL 1.5s cubic-bezier(.3,.7,.3,1) both}.mvB{animation:mvR 1.5s cubic-bezier(.3,.7,.3,1) both}
@@ -170,7 +171,7 @@ function seeded(seed){return()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(
 let D,cy,view='origin',mode='all',busy=false,home={},storyOn=null;
 const nodeById={};
 
-fetch('explorer_data_v17d.json').then(r=>r.json()).then(init).catch(e=>{$('status').textContent='Could not load the data file: '+e.message});
+fetch('explorer_data_v17e.json').then(r=>r.json()).then(init).catch(e=>{$('status').textContent='Could not load the data file: '+e.message});
 
 function init(data){
   D=data; T=tok();
@@ -595,7 +596,8 @@ function proteinPanel(id){
   const bc=n.receivers.includes('B_cell')&&n.bc_uv&&n.bc_uv.log2fc!=null?`${fmt(n.bc_uv.log2fc)} (padj ${n.bc_uv.padj??'NA'}, ${n.bc_uv.cpm} CPM)`:null;
   const na='<span class="missing">not available</span>';
   $('panel').innerHTML=`
-   <div><h3>${n.melanoma?'Melanoma protein':'Partner protein'} · M${n.module}</h3><h2>${esc(id)}</h2></div>
+   <div><h3>${n.melanoma?'Melanoma protein':'Partner protein'} · M${n.module}</h3><h2>${esc(id)}</h2>${n.names?`<p style="margin:2px 0 0">${esc(n.names.rec)}</p>`:''}</div>
+   ${n.names?`<div><h3>Other names</h3>${n.names.alt.length?esc(n.names.alt.slice(0,10).join(' · ')):'<span class="missing">none listed</span>'}${n.names.chains.length?`<br><b>Cut into:</b> ${esc(n.names.chains.slice(0,5).map(c=>c.name+(c.alt[0]?' ('+c.alt[0]+')':'')).join('; '))}`:''}${/^ITG[AB]/.test(id)?`<br><span class="src">An integrin works as a pair: one α subunit (ITGA gene) + one β subunit (ITGB gene), e.g. αvβ8 = ITGAV + ITGB8. Papers usually name the pair, the table names the subunit gene.</span>`:''}<p class="src">UniProt ${esc(n.up.acc)}, release 2026_04: recommended name, alternative names, and pieces the protein is cut into.</p></div>`:''}
    <div><h3>Origin cell</h3>${chipsFor(n.melanoma?['melanoma']:n.receivers)}<p class="src">${n.melanoma?(n.source==='secreted'?'UV-significant in whole-cell lysate, can be secreted':'UV-significant surface protein (364 list)'):'Receiver cells expressing the partner (keratinocytes J747P3 and fibroblasts GSE268564: CPM ≥ 1 in all replicates; T and B cells GSE272861 lymph node: CPM ≥ 1 in all mice, mean ≥ 5, ≥ 5% of top cell type; macrophages HPA nCPM ≥ 10)'}</p></div>
    <div><h3>±UV</h3><dl class="kv">
      <dt>Melanoma</dt><dd>${n.melanoma&&n.uv_melanoma!=null?fmt(n.uv_melanoma)+' log2FC':na}</dd>
@@ -603,7 +605,7 @@ function proteinPanel(id){
      <dt>Fibroblast</dt><dd>${fb||na}</dd>
      <dt>T cell</dt><dd>${tcs||na}</dd><dt>B cell</dt><dd>${bc||na}</dd><dt>Macrophage</dt><dd>${na}</dd></dl>
      <p class="src">Melanoma: Krijgsveld proteomics (surface or lysate, not acute). Keratinocyte: J747P3 NHEK DESeq2 (acute). Fibroblast: GSE268564 R DESeq2 (not acute). T and B cells: GSE272861 mouse lymph node, per-mouse pseudo-bulk DESeq2, mouse orthologue (not acute).</p></div>
-   <div><h3>Location</h3>${n.up&&n.up.location?esc(n.up.location):'<span class="missing">No location in UniProt</span>'}
+   <div><h3>Location</h3>${n.up&&n.up.location?(()=>{const f=forms(n),seg=n.up.location.split(/\s*\|\s*/);return (seg.length>1?`<b>Main isoform:</b> ${esc(seg[0].replace(/;\s*$/,''))}<br><b>Other isoforms:</b> ${esc(seg.slice(1).map(x=>x.replace(/;\s*$/,'')).join(' · '))}`:esc(n.up.location))+`<br><b>Drawn as:</b> ${esc(PLACE_TXT[f.place])}`+f.badges.map(b=>`<br><span class="src">${esc(b.t)}</span>`).join('')+f.notes.map(t=>`<br><span class="src">${esc(t)}</span>`).join('')})():'<span class="missing">No location in UniProt</span>'}
      ${n.up?`<div class="chips" style="margin-top:4px">${[n.up.tm&&'Transmembrane',n.up.gpi&&'GPI anchor',n.up.sp&&'Signal peptide'].filter(Boolean).map(t=>`<span class="chip">${t}</span>`).join('')}</div>`:''}
      <p class="src">Source: UniProt ${n.up?`<a href="https://www.uniprot.org/uniprotkb/${encodeURIComponent(n.up.acc)}/entry" target="_blank" rel="noopener">${esc(n.up.acc)}</a>, release ${esc(n.up.release)}`:''} (subcellular location). Other sources: to be added beside it.</p></div>
    <div><h3>Function</h3>${n.up&&n.up.function?`<blockquote>${esc(n.up.function)}</blockquote>`:'<span class="missing">No function text in UniProt</span>'}<p class="src">First sentence of the UniProt function text${n.up?`, ${esc(n.up.acc)}, release ${esc(n.up.release)}`:''}. Full text on the entry page.</p></div>
@@ -618,7 +620,7 @@ function modulePanel(m,keep){
    `;
 }
 function defaultPanel(){
-  $('panel').innerHTML=`<div><h3>Version 1r · table v17d</h3><h2>How to use</h2></div>
+  $('panel').innerHTML=`<div><h3>Version 1s · table v17d</h3><h2>How to use</h2></div>
    <ul style="margin:0;padding-left:1.2em;display:grid;gap:4px">
     <li><b>Shift + drag</b> to box-select proteins, or click two or more. The rest greys out and the selection re-arranges.</li>
     <li><b>Click a module</b> circle: it moves to the centre with its direct partners around it. <b>Drag</b> a circle and the others re-arrange around it. Linked modules sit in the middle; modules with no link to the others pack in close around them. <b>Reset</b> puts every module back where it started.</li>
@@ -631,7 +633,54 @@ function defaultPanel(){
 }
 
 /* -------- interaction window with sketch -------- */
+const PLACE_TXT={tm1:'membrane protein (single pass)',tm2:'membrane protein (single pass, type II)',multi:'membrane protein (multi-pass)',gpi:'membrane protein (GPI anchor)',peri:'held on a membrane surface',ecm:'ECM protein',sol:'secreted protein (in the fluid)',in:'inside the cell'};
 const KIND_SHORT={SL:'Secreted ligand-receptor',EA:'ECM-adhesion receptor',CC:'Cell-cell adhesion',CL:'Contact ligand-receptor',PI:'Protease interaction',TA:'Latent TGF-β activation',GH:'Growth-factor holder or trap',CE:'Carrier-endocytic receptor',OT:'Other'};
+/* -------- names and complexes (v1s, 30 Nov): UniProt 2026_04 names; integrin / latent TGF-β / alternative names in a quote matched to genes -------- */
+const GREEK_A={V:'v',L:'L',M:'M',X:'X',D:'D',E:'E',IIB:'IIb'};
+function intGenes(a,b){const A=a.toUpperCase();return ['ITGA'+(A==='IIB'?'2B':A),'ITGB'+b]}
+const INT_RE=/(?<![A-Za-z0-9])(α|alpha|a)\s?(v|IIb|L|M|X|D|E|\d{1,2})\s?(β|beta|b)\s?(\d)(?![0-9])/gi;
+const CPLX={'LFA-1':['ITGAL','ITGB2'],'Mac-1':['ITGAM','ITGB2'],'MAC-1':['ITGAM','ITGB2']};
+function niceInt(a,b){return 'α'+(GREEK_A[a.toUpperCase()]||a)+'β'+b}
+function nm(g){const n=nodeById[g];return n&&n.names?n.names.rec:null}
+function rowGenes(r){return [r.mel,...String(r.partner).split('+')]}
+/* integrins named in the quote, decoded to genes */
+function quoteIntegrins(q){const out=[],seen=new Set();let m;INT_RE.lastIndex=0;
+  while((m=INT_RE.exec(q||''))){const [ga,gb]=intGenes(m[2],m[4]);const k=ga+gb;if(seen.has(k))continue;seen.add(k);out.push({txt:m[0],nice:niceInt(m[2],m[4]),genes:[ga,gb]})}
+  Object.entries(CPLX).forEach(([k,g])=>{if(new RegExp('(?<![A-Za-z])'+k.replace('-','-?')+'(?![A-Za-z0-9])').test(q||'')&&!seen.has(g.join(''))){seen.add(g.join(''));out.push({txt:k,nice:k,genes:g,named:true})}});
+  return out}
+/* the integrin a row's gene belongs to: other subunit from the row ('+') or from the quote */
+function rowIntegrin(r){const G=rowGenes(r),ig=G.filter(g=>/^ITG[AB]/.test(g));if(!ig.length)return null;
+  if(ig.length>=2){const a=ig.find(g=>/^ITGA/.test(g)),b=ig.find(g=>/^ITGB/.test(g));if(a&&b)return {genes:[a,b],inRow:[a,b],from:'row'}}
+  const g=ig[0],hit=quoteIntegrins(r.quote).find(x=>x.genes.includes(g));
+  return {genes:hit?hit.genes:[g],inRow:[g],nice:hit?hit.nice:null,from:hit?'quote':'none',side:g===r.mel?'mel':'partner'}}
+function subLabel(g){const m=/^ITG([AB])(.+)$/.exec(g);return m?(m[1]==='A'?'α':'β')+(GREEK_A[m[2]]||m[2].replace('2B','IIb')):''}
+/* alternative names of the row's proteins that the quote uses */
+function altHits(r){const q=r.quote||'',out=[];
+  rowGenes(r).forEach(g=>{const n=nodeById[g];if(!n||!n.names)return;
+    const cand=[...n.names.alt,...n.names.chains.flatMap(c=>[c.name,...c.alt])].filter(a=>a&&a.length>=3&&a!==g);
+    cand.forEach(a=>{const re=new RegExp('(?<![A-Za-z0-9])'+a.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?![A-Za-z0-9])',a.length<6?'':'i');
+      if(re.test(q)&&!out.some(o=>o.g===g&&o.a.toLowerCase()===a.toLowerCase()))out.push({g,a,chain:n.names.chains.some(c=>c.name===a||c.alt.includes(a))})})});
+  return out}
+function whoIs(r){const G=rowGenes(r),q=r.quote||'',li=[];
+  G.forEach(g=>{const n=nodeById[g];if(!n||!n.names)return;const ch=n.names.chains.filter(c=>!/fragment|intracellular|subunit|chain [AB]$|form$|kDa/i.test(c.name)).map(c=>c.alt[0]?`${c.name} (${c.alt[0]})`:c.name);
+    li.push(`<b>${esc(g)}</b> = ${esc(n.names.rec)}${ch.length?` <span class="src">· cut into ${esc(ch.slice(0,3).join(' + '))}</span>`:''}`)});
+  quoteIntegrins(q).forEach(x=>{const inRow=x.genes.filter(g=>G.includes(g)),other=x.genes.filter(g=>!G.includes(g));
+    const part=x.genes.map(g=>`${G.includes(g)?'<b>'+esc(g)+'</b>':esc(g)} (${esc(subLabel(g))}, ${esc(nm(g)||'Integrin '+(g.startsWith('ITGA')?'alpha':'beta'))})`).join(' + ');
+    li.push(`Quote “${esc(x.txt)}” = integrin ${esc(x.nice)}, one α and one β subunit: ${part}.`+(inRow.length===0?` <span class="flag">Neither subunit is a gene of this row.</span>`:other.length?` <span class="src">This row names only ${esc(inRow.join(', '))}; ${esc(other.join(', '))} is its partner subunit in the complex.</span>`:''))});
+  const ltg=/(?:L-?TGF|latent TGF)-?(?:β|b|beta)-?(\d)/i.exec(q);
+  if(/L-?TGF|latent TGF|latent transforming|LTGF|pro-?TGF/i.test(q)){const tg=G.find(g=>/^TGFB\d$/.test(g))||(ltg?'TGFB'+ltg[1]:null);if(tg){const n=nodeById[tg],c=n&&n.names?n.names.chains:[];
+    li.push(`Quote “latent TGF-β” (L-TGF-β) = ${esc(tg)}'s two pieces still together: ${esc(c.map(x=>x.name+(x.alt[0]?' ('+x.alt[0]+')':'')).join(' + '))}. Both come from one ${esc(tg)} protein that is cut in two; UniProt calls them its “regulatory and active subunit”.`+(G.includes(tg)?'':` <span class="src">${esc(tg)} is not a gene of this row.</span>`))}}
+  altHits(r).forEach(h=>li.push(`Quote “${esc(h.a)}” = <b>${esc(h.g)}</b> (UniProt ${h.chain?'name of a piece cut from it':'alternative name'})`));
+  return `<ul class="nl who">${li.map(x=>`<li>${x}</li>`).join('')}</ul><span class="src">Names: UniProt release 2026_04 (recommended name, alternative names, “cleaved into” pieces). Integrin names: α + β subunit as in the UniProt names (e.g. Integrin alpha-V, Integrin beta-8).</span>`}
+/* integrin drawn as its two subunits; the table gene in bold */
+function intOverlay(r,side,x1,x2,y,c,labX,anchor){labX=side==='mel'?104:256;anchor=side==='mel'?'end':'start';const I=rowIntegrin(r);if(!I)return '';
+  const g=I.inRow[0],other=I.genes.find(x=>x!==g)||I.inRow[1];
+  let s=`<line x1="${x1}" y1="${y+7}" x2="${x2}" y2="${y+7}" stroke="${c}" stroke-width="4" stroke-linecap="round" opacity=".5"/>`;
+  const L=(yy,t,w,op)=>`<text x="${labX}" y="${yy}" text-anchor="${anchor}" font-family="Inter, sans-serif" font-size="9.5" font-weight="${w}" fill="${c}" opacity="${op}">${esc(t)}</text>`;
+  s+=L(y-9,`${g} (${subLabel(g)})`,700,1)+L(y-21,'integrin',500,.7);
+  s+=other?L(y+22,`${other} (${subLabel(other)})${I.inRow.includes(other)?'':' *'}`,500,.8):L(y+22,g.startsWith('ITGA')?'+ a β (unnamed)':'+ an α (unnamed)',500,.7);
+  return s}
+
 const FLAG_TXT={w:'The sentence does not name both exact proteins (or is a general/screen sentence). Full text needed.',x:'The key paper’s abstract does not show this pair. The key PMID in the table needs checking.',nopmid:'The table has no PMID for this row (the audit note names the study). Quote pending.',noabs:'PubMed has no abstract for this paper, so the title is shown.',nonhuman:'Non-human study.',intracellular:'Association inside the cell (ER), not between cells.',engineered:'The structure uses an engineered CD80 variant.',chimera:'The structure is a desmocollin-2/desmoglein-2 chimera.','w-shilts':'Screen paper named in our audit note; its abstract does not name this pair.',chain:'The quote names the collagen type or integrin, not the exact chain or subunit in this row.',precursor:'The paper shows binding of the precursor (progastrin), not mature gastrin.',peptide:'Binding shown with receptor-derived peptides, not the whole receptor.',overexpressed:'Shown in transfected (overexpressing) cells.',glyph:'Greek letters restored: the PDF text had a broken glyph.','screen-table':'Supplementary table of a large screen: shows the pair is a hit, no single experiment described.'};
 function sketch(r,mel,partner){
   const rc=armCol(r.arms[0]||'keratinocyte'),mc=T.mel,mut=T.muted;
@@ -694,9 +743,13 @@ function sketch(r,mel,partner){
   } else {
     mid=blob(165,y,mc)+blob(197,y,rc);
   }
+  {const I=rowIntegrin(r);if(I){mid+=I.inRow[0]===mel||String(mel).startsWith('ITG')?intOverlay(r,'mel',113,150,y,mc,116,'start'):intOverlay(r,'p',210,247,y,rc,244,'end')}}
+  let cap='';const I0=rowIntegrin(r);if(I0){const o=I0.genes.find(x=>!I0.inRow.includes(x));cap+=`Integrin drawn as two lines: ${esc(I0.inRow.join(' + '))} (this row)${o?` + ${esc(o)} (partner subunit, *, named in the quote)`:''}. `}
+  if(k==='TA'){const tg=[mel,...String(partner).split('+')].find(g=>/^TGFB\d$/.test(g));if(tg){const n=nodeById[tg],c=n&&n.names?n.names.chains:[];if(c.length>=2){const x=String(mel).startsWith('ITG')?190:170;
+    cap+=`Dashed ring = LAP, core = ${esc((c[1].alt[0]||c[1].name).replace('beta-','β'))}: both are pieces cut from the one ${esc(tg)} protein and stay together as latent TGF-β; the integrin binds this latent form (UniProt ${esc(n.up.acc)}; binding: see the quote).`}}}
   mid+=LL;
   const kind=KIND_SHORT[k]||'Not set';
-  return {kind,svg:`<svg class="sketch" viewBox="0 0 360 150" role="img" aria-label="${esc(kind)}: ${esc(mel)} and ${esc(partner)}">
+  return {kind,cap,svg:`<svg class="sketch" viewBox="0 0 360 150" role="img" aria-label="${esc(kind)}: ${esc(mel)} and ${esc(partner)}">
     <rect x="0" y="0" width="110" height="150" fill="${mc}" opacity=".12"/><rect x="250" y="0" width="110" height="150" fill="${rc}" opacity=".14"/>
     ${memb(110,mc)}${memb(250,rc)}${lab(55,140,'Melanoma cell',mc)}${lab(305,140,ARM_LABEL[r.arms[0]]||'Receiver',rc)}${mid}</svg>`};
 }
@@ -718,10 +771,11 @@ function openEdge(id){
     const pm=r.pmid?`<a href="https://pubmed.ncbi.nlm.nih.gov/${encodeURIComponent(r.pmid)}/" target="_blank" rel="noopener">PMID ${esc(r.pmid)}</a>`:'<span class="missing">no PMID</span>';
     const pdb=r.pdb?`<a href="https://www.rcsb.org/structure/${encodeURIComponent(r.pdb)}" target="_blank" rel="noopener">PDB ${esc(r.pdb)}</a>`:'';
     return `<div class="row-card">
-      ${s.svg}
-      <p class="src skey">Sketch key: a line from the membrane = anchored in that cell (UniProt: transmembrane or GPI); dashed path = released from the cell; twisted rope = matrix fibre; cup = the binding receptor; dashed ring = latent TGF-β prodomain (LAP); clamp = holder or trap; pac-man = protease.</p>
+      ${s.svg}${s.cap?`<p class="skcap">${s.cap}</p>`:''}
+      <p class="src skey">Sketch key: a line from the membrane = anchored in that cell (UniProt: transmembrane or GPI); dashed path = released from the cell; twisted rope = matrix fibre; cup = the binding receptor; two lines = integrin α + β subunits (the table gene in bold); dashed ring = latent TGF-β prodomain (LAP); clamp = holder or trap; pac-man = protease.</p>
       <dl class="kv">
         <dt>Pair</dt><dd>${esc(r.mel)} (melanoma) – ${esc(r.partner)}</dd>
+        <dt>Who is who</dt><dd>${whoIs(r)}</dd>
         <dt>Kind of binding</dt><dd><b>${esc(s.kind)}</b>${r.kind_note?' · '+esc(r.kind_note):''}<br><span class="src">Set from the quote and the two proteins' roles (Claude, 25 Nov; to be reviewed).</span></dd>
         <dt>Receiver cells</dt><dd>${chipsFor(r.arms)}</dd>${r.new_v17b?'<dt>Status</dt><dd><b>New in v17b</b> (29 Nov)</dd>':''}${r.table_key_pmid_v17b?`<dt>Note</dt><dd>Table v17b key paper is PMID ${esc(r.table_key_pmid_v17b)}; this window shows the paper its quote comes from. To be reconciled.</dd>`:''}
         <dt>Evidence</dt><dd><span class="d-${r.depth}">${DEPTH_LABEL[r.depth]}</span> · ${esc(r.evidence_type||'type not recorded')} · verdict ${esc(r.verdict||'')}</dd>
@@ -832,6 +886,40 @@ function topo(loc){const L=loc||'';let mem=null;
   if(/Multi-pass membrane/.test(L))mem='multi';else if(/Single-pass type II membrane/.test(L))mem='tm2';else if(/Single-pass type I membrane/.test(L))mem='tm1';else if(/GPI-anchor/.test(L))mem='gpi';else if(/Peripheral membrane/.test(L))mem='peri';
   return {mem,surface:/Cell membrane|Cell surface/.test(L),out:/extracellular matrix/.test(L)?'ecm':(/Secreted/.test(L)?'sol':null),inside:!mem&&!/Secreted/.test(L)}}
 const isMem=k=>['tm1','tm2','multi','gpi','peri'].includes(k);
+/* one copy per protein (v1s): drawn by its main form = UniProt's first-listed (canonical) isoform; other forms become badges */
+function forms(n){const L=(n.up||{}).location||'';const seg=L.split(/\s*\|\s*/).map(x=>x.replace(/;\s*$/,''));const can=seg[0]||'';
+  const t=topo(can),anch=!!t.mem&&t.mem!=='peri';
+  const place=anch?t.mem:(t.out?t.out:(t.mem?'peri':'in'));
+  const ch=(n.names&&n.names.chains)||[];
+  const shed=ch.find(c=>/soluble|serum form|secreted|ectodomain/i.test(c.name+' '+c.alt.join(' ')));
+  const canSec=anch&&/Secreted(?!, extracellular exosome)/.test(can);
+  const other=seg.slice(1),isoSec=anch&&other.some(x=>{const u=topo(x);return !(u.mem&&u.mem!=='peri')&&/Secreted/.test(x)}),isoMem=!anch&&other.some(x=>{const u=topo(x);return u.mem&&u.mem!=='peri'});
+  const b=[];
+  if(anch&&(shed||canSec))b.push({k:'s',t:shed?`Also released: UniProt lists a piece cut from it, “${shed.name}${shed.alt[0]?' ('+shed.alt[0]+')':''}”. The part outside the cell can be cut off and float away; it is drawn once, at the membrane.`:'UniProt also lists “Secreted” for this same isoform without naming the released form. Drawn once, at the membrane.'});
+  if(isoSec)b.push({k:'i',t:'A different isoform (another version made from the same gene by alternative splicing) is listed as “Secreted”. Drawn by the main isoform, which sits in the membrane.'});
+  if(isoMem)b.push({k:'i',t:'A different isoform is listed in the cell membrane. Drawn by the main isoform, which is secreted.'});
+  if(/extracellular exosome/.test(L))b.push({k:'e',t:'Also on exosomes: UniProt term SL-0466, 30–120 nm vesicles that cells release, carrying their own proteins to other places.'});
+  const notes=[];
+  if(/Membrane raft/.test(L))notes.push('“Membrane raft” (UniProt SL-0370) = a small (10–200 nm) patch of the same cell membrane, rich in sterols and sphingolipids. Not a separate place: the protein is still in the cell membrane.');
+  if(!anch&&t.mem)notes.push('UniProt also places it on a membrane surface (peripheral, held there without crossing the membrane).');
+  return {place,surface:anch?t.surface:true,badges:b,notes,canonical:can,nIso:seg.length}}
+window.forms=forms;
+const BADGE={s:'also released (cut-off or secreted form)',i:'another isoform sits elsewhere',e:'also on exosomes'};
+function badgeSVG(k,x,y){return `<g><circle cx="${x}" cy="${y}" r="6.5" fill="${T.panel}" stroke="${T.muted}" stroke-width="1.2"/><text x="${x}" y="${y+.5}" text-anchor="middle" dominant-baseline="middle" font-size="9" font-weight="700" fill="${T.fg}">${k}</text></g>`}
+/* trends per neighbour cell */
+function trends(){const by={};links.forEach(l=>{const k=l.cell;const o=by[k]||(by[k]={n:0,ecm:0,sol:0,con:0,ecmM:0,ecmP:0,pu:new Set(),pd:new Set(),mu:new Set(),md:new Set()});o.n++;
+    const ea=l.a.place==='ecm',eb=l.b.place==='ecm';if(ea||eb){o.ecm++;if(ea)o.ecmM++;if(eb)o.ecmP++}else if(isMem(l.a.place)&&isMem(l.b.place))o.con++;else o.sol++;
+    const um=l.a.n.uv_melanoma;if(um!=null)(um>0?o.mu:o.md).add(l.mel);
+    const v=armUV(l.b.n,k);if(v&&v.padj!=null&&v.padj<.05)(v.log2fc>0?o.pu:o.pd).add(l.p)});
+  const rows=CELLS.filter(([k])=>by[k]).map(([k,lab])=>{const o=by[k];const top=[['through the ECM',o.ecm],['by a released protein',o.sol],['by direct membrane contact',o.con]].sort((a,b)=>b[1]-a[1])[0];
+    return `<tr><th style="color:${armCol(k)}">${lab}</th><td>${o.n}</td><td><b>${o.ecm}</b></td><td>${o.sol}</td><td>${o.con}</td><td><span class="up">▲${o.mu.size}</span> <span class="dn">▼${o.md.size}</span></td><td>${k==='macrophage'?'<span class="missing">no data</span>':`<span class="up">▲${o.pu.size}</span> <span class="dn">▼${o.pd.size}</span>`}</td></tr>`}).join('');
+  const tot=Object.values(by).reduce((a,o)=>({n:a.n+o.n,ecm:a.ecm+o.ecm,m:a.m+o.ecmM,p:a.p+o.ecmP}),{n:0,ecm:0,m:0,p:0});
+  const lead=CELLS.filter(([k])=>by[k]).map(([k,lab])=>{const o=by[k];return o.n?`${lab} ${Math.round(100*o.ecm/o.n)}%`:''}).filter(Boolean).join(' · ');
+  return `<details open><summary>Trends on screen</summary>
+   <p style="margin:4px 0"><b>${tot.ecm} of ${tot.n}</b> drawn links go through the ECM (melanoma-made ECM protein in ${tot.m}, neighbour-made in ${tot.p}).<br><span class="src">Share through the ECM: ${lead}</span></p>
+   <table class="mvt"><thead><tr><th></th><th>links</th><th>ECM</th><th>released</th><th>contact</th><th>mel. UV</th><th>nbr. UV</th></tr></thead><tbody>${rows}</tbody></table>
+   <p class="src">ECM = one of the two proteins is an ECM protein in UniProt. Released = a secreted protein in the fluid. Contact = both in membranes. UV: number of distinct proteins up (▲) or down (▼); melanoma = sign of the UV change in the proteomics list; neighbour = padj &lt; 0.05 in that cell's ±UV data.</p></details>`}
+
 function fillFor(n,cell){if(cell==='mel')return n.uv_melanoma!=null?uvCol(n.uv_melanoma):T.ns;
   if(cell==='macrophage')return null;const v=armUV(n,cell);if(!v)return null;return v.padj!=null&&v.padj<.05?uvCol(v.log2fc):T.ns}
 /* head shapes in local coordinates: +x points away from the protein's own cell */
@@ -874,10 +962,8 @@ function render(){
   $('mvmsg').hidden=true;
   /* copies: one per (protein, cell, role, place); melanoma copies face the cell they bind */
   copies=[];links=[];const key={};
-  function get(id,cell,role){const k=id+'|'+cell+'|'+role;if(key[k])return key[k];const n=nodeById[id],t=topo((n.up||{}).location);const out=[];
-    const mk=place=>{const c={n,cell,role,place,surface:t.surface,links:[]};copies.push(c);out.push(c)};
-    if(t.mem)mk(t.mem);if(t.out)mk(t.out);if(t.inside||(!t.mem&&!t.out))mk('in');
-    out.forEach((c,i)=>{c.primary=!i;c.sib=out});return key[k]=out}
+  function get(id,cell,role){const k=id+'|'+cell+'|'+role;if(key[k])return key[k];const n=nodeById[id],f=forms(n);
+    const c={n,cell,role,place:f.place,surface:f.surface,f,links:[],primary:true};c.sib=[c];copies.push(c);return key[k]=[c]}
   D.edges.forEach(e=>{if(!S.has(e.source)||!S.has(e.target))return;e.rows.forEach(r=>{const mel=r.mel,p=mel===e.source?e.target:e.source;
     if(!nodeById[mel]||!nodeById[mel].melanoma||!r.partner.split('+').includes(p))return;const [rm,rp]=roles(r,mel,p);
     (r.arms||[]).forEach(cell=>{if(!CNAME[cell])return;const a=get(mel,'mel@'+cell,rm)[0],b=get(p,cell,rp)[0];const l={a,b,r,mel,p,cell,edge:e.id};links.push(l);a.links.push(l);b.links.push(l)})})});
@@ -886,7 +972,9 @@ function render(){
   /* geometry grows with the busiest cell so labels keep ~14 px apart */
   const nP={},nM={};copies.forEach(c=>{if(!c.primary)return;if(c.cell==='mel')nM[c.face]=(nM[c.face]||0)+1;else nP[c.cell]=(nP[c.cell]||0)+1});
   const maxM=Math.max(1,...Object.values(nM)),maxP=Math.max(1,...Object.values(nP)),span=60;
-  const Rm=Math.max(170,maxM*15/(66*Math.PI/180)),E0=Rm+72,E1=E0+90,Ra=Math.max(E1+100,maxP*15/(span*Math.PI/180)),Rcell=Ra+110,C=Rcell+70;
+  /* v1s: the ECM fills most of the space between the cells; a thin fluid layer lines each membrane */
+  const nE={};copies.forEach(c=>{if(c.place==='ecm'){const k=(c.cell==='mel'?'m':'p')+(c.face||c.cell);nE[k]=(nE[k]||0)+1}});const maxE=Math.max(1,...Object.values(nE));
+  const Rm=Math.max(170,maxM*15/(66*Math.PI/180)),E0=Rm+64,Wmin=Math.max(200,110+maxE*18),Ra=Math.max(E0+Wmin+70,maxP*15/(span*Math.PI/180)),E1=Ra-70,W=E1-E0,Rcell=Ra+120,C=Rcell+70;
   const svg=el('svg',{viewBox:`0 0 ${2*C} ${2*C}`,role:'img','aria-label':'Membrane view of the proteins on screen'},host);
   const armAng={};CELLS.forEach((a,i)=>armAng[a[0]]=-90+i*72);
   const rad=d=>d*Math.PI/180,P=(r,a)=>[C+r*Math.cos(rad(a)),C+r*Math.sin(rad(a))];
@@ -898,13 +986,15 @@ function render(){
   const used=new Set(copies.filter(c=>c.cell!=='mel').map(c=>c.cell));
   CELLS.forEach(([k,lab])=>{const a=armAng[k],c=armCol(k),dim=used.has(k)?1:.35;
     el('path',{d:sector(Ra,Rcell,a-span/2,a+span/2),fill:mix(T.cyto,c,.12),opacity:dim},gBg);
-    el('path',{d:sector(Ra-7,Ra+7,a-span/2,a+span/2),fill:T.tail,opacity:.55*dim},gBg);
-    [Ra-6,Ra+6].forEach(rr=>el('path',{d:arc(rr,a-span/2,a+span/2),fill:'none',stroke:T.lipid,'stroke-width':4.4,'stroke-dasharray':'0.1 6.2','stroke-linecap':'round',opacity:dim},gBg));
+    el('path',{d:sector(Ra-9,Ra+9,a-span/2,a+span/2),fill:T.tail,opacity:.6*dim},gBg);
+    [Ra-8,Ra+8].forEach(rr=>el('path',{d:arc(rr,a-span/2,a+span/2),fill:'none',stroke:T.lipid,'stroke-width':5.6,'stroke-dasharray':'0.1 7','stroke-linecap':'round',opacity:dim},gBg));
     const [x,y]=P(Rcell+32,a);txt(gBg,{x,y,'text-anchor':'middle','dominant-baseline':'middle','font-size':18,'font-weight':650,fill:c,opacity:dim,'font-family':'Space Grotesk, system-ui, sans-serif'},lab+(used.has(k)?'':' (no link here)'))});
   el('path',{d:ring(E0,E1),fill:T.ecm,'fill-rule':'evenodd'},gBg);
-  const nf=Math.round(110*E1/350);for(let i=0;i<nf;i++){const a=i*(360/nf)+((i*13)%7),r=E0+6+((i*37)%(E1-E0-18));const [x0,y0]=P(r,a),[x1,y1]=P(r+9,a+3.5);el('line',{x1:x0,y1:y0,x2:x1,y2:y1,stroke:T.fibre,'stroke-width':1.3,opacity:.6,'stroke-linecap':'round'},gBg)}
-  el('circle',{cx:C,cy:C,r:Rm-7,fill:T.cyto},gBg);el('path',{d:ring(Rm-7,Rm+7),fill:T.tail,'fill-rule':'evenodd',opacity:.55},gBg);
-  [Rm-6,Rm+6].forEach(rr=>el('circle',{cx:C,cy:C,r:rr,fill:'none',stroke:T.lipid,'stroke-width':4.4,'stroke-dasharray':'0.1 6.2','stroke-linecap':'round'},gBg));
+  const nf=Math.round((E1*E1-E0*E0)/2200);for(let i=0;i<nf;i++){const a=i*(360/nf)+((i*13)%7)*.7,r=E0+8+((i*37)%Math.max(1,(W-26)));const [x0,y0]=P(r,a),[x1,y1]=P(r+((i%3)-1)*7,a+16*180/Math.PI/r);el('line',{x1:x0,y1:y0,x2:x1,y2:y1,stroke:T.fibre,'stroke-width':1.5,opacity:.5,'stroke-linecap':'round'},gBg)}
+  [E0,E1].forEach(rr=>el('circle',{cx:C,cy:C,r:rr,fill:'none',stroke:T.fibre,'stroke-width':1,'stroke-dasharray':'2 5',opacity:.7},gBg));
+  [-54,126].forEach(a=>{const [x,y]=P((E0+E1)/2,a);txt(gBg,{x,y,'text-anchor':'middle','dominant-baseline':'middle','font-size':15,'font-style':'italic','font-weight':600,fill:T.fibre},'ECM')});
+  el('circle',{cx:C,cy:C,r:Rm-9,fill:T.cyto},gBg);el('path',{d:ring(Rm-9,Rm+9),fill:T.tail,'fill-rule':'evenodd',opacity:.6},gBg);
+  [Rm-8,Rm+8].forEach(rr=>el('circle',{cx:C,cy:C,r:rr,fill:'none',stroke:T.lipid,'stroke-width':5.6,'stroke-dasharray':'0.1 7','stroke-linecap':'round'},gBg));
   txt(gBg,{x:C,y:C+5,'text-anchor':'middle','font-size':20,'font-weight':650,fill:T.mel,'font-family':'Space Grotesk, system-ui, sans-serif'},'Melanoma cell');
   /* order around each cell: partners, then melanoma copies by barycentre, then partners again */
   CELLS.forEach(([k])=>{const P0=copies.filter(c=>c.cell===k&&c.primary),M0=copies.filter(c=>c.cell==='mel'&&c.face===k&&c.primary);
@@ -914,7 +1004,9 @@ function render(){
     P0.sort((x,y)=>bary(x,mpos)-bary(y,mpos)||x.n.id.localeCompare(y.n.id));
     const put=(L,sp)=>L.forEach((c,i)=>{c.a=armAng[k]-sp/2+sp*(i+.5)/L.length;c.sib.forEach((s,j)=>s.a=c.a+(j?(c.cell==='mel'?3:2):0))});
     put(P0,span);put(M0,Math.min(66,8+M0.length*9))});
-  const rOf=c=>{const m=c.cell==='mel';if(isMem(c.place))return m?Rm:Ra;if(c.place==='ecm')return m?E0+24:E1-24;if(c.place==='sol')return m?Rm+44:Ra-62;return m?Rm-42:Ra+44};
+  /* ECM proteins sit inside the band: melanoma-made in its inner part, neighbour-made in its outer part, staggered so labels do not collide */
+  const eg={};copies.filter(c=>c.place==='ecm').sort((x,y)=>x.a-y.a).forEach(c=>{const k=(c.cell==='mel'?'m':'p')+(c.face||c.cell);c.ei=eg[k]=(eg[k]??-1)+1});
+  const rOf=c=>{const m=c.cell==='mel';if(isMem(c.place))return m?Rm:Ra;if(c.place==='ecm'){const st=[0,1,-1][c.ei%3]*Math.min(22,W*.09);return (m?E0+W*.3:E1-W*.3)+st}if(c.place==='sol')return m?Rm+38:Ra-40;return m?Rm-42:Ra+44};
   copies.forEach(c=>c.r=rOf(c));
   const tipPt=c=>{const out=c.cell==='mel'?1:-1;return P(c.r+(isMem(c.place)?out*(c.place==='peri'?8:24):0),c.a)};
   links.forEach(l=>{const [x0,y0]=tipPt(l.a),[x1,y1]=tipPt(l.b);const am=Math.atan2(Math.sin(rad(l.a.a))+Math.sin(rad(l.b.a)),Math.cos(rad(l.a.a))+Math.cos(rad(l.b.a)))*180/Math.PI;const [cx,cy_]=P((Rm+Ra)/2,am);
@@ -930,45 +1022,49 @@ function render(){
     const lr=isMem(c.place)?(m?c.r-24:c.r+24):(c.place==='ecm'?(m?c.r-22:c.r+22):(m?c.r+16:c.r-16));
     const [lx,ly]=P(lr,c.a);let ra=c.a;const flip=Math.cos(rad(ra))<0;if(flip)ra+=180;
     txt(g,{x:lx,y:ly,transform:`rotate(${ra} ${lx} ${ly})`,'text-anchor':((lr>c.r)!==flip)?'start':'end','dominant-baseline':'middle','font-size':12.5,'font-weight':m?700:550,fill:T.fg},c.n.id);
+    if(c.f.badges.length){const [hx,hy]=tipPt(c),pa=rad(c.a+90);c.f.badges.forEach((b,i)=>{const d=12+i*14;g.insertAdjacentHTML('beforeend',badgeSVG(b.k,hx+d*Math.cos(pa),hy+d*Math.sin(pa)))})}
     g.addEventListener('mouseenter',ev=>{const L=new Set(c.sib.flatMap(s=>s.links)),keep=new Set(c.sib);L.forEach(l=>{l.a.sib.forEach(s=>keep.add(s));l.b.sib.forEach(s=>keep.add(s))});
       links.forEach(l=>{l.el.classList.toggle('mvdim',!L.has(l));l.el.classList.toggle('mvhl',L.has(l))});copies.forEach(k=>k.g.classList.toggle('mvdim',!keep.has(k)));
       const uv=m?(c.n.uv_melanoma!=null?'log2FC '+c.n.uv_melanoma:'not significant'):(c.cell==='macrophage'?'no ±UV data':(()=>{const u=armUV(c.n,c.cell);return u?`log2FC ${u.log2fc.toFixed(2)}, padj ${u.padj==null?'NA':u.padj.toExponential(1)}${u.subset?' ('+u.subset+')':''}`:'no data'})());
-      showTip(ev,`<b>${esc(c.n.id)}</b> · ${m?'melanoma, facing '+esc(CNAME[c.face]):esc(CNAME[c.cell])}<br>Role: ${ROLE[c.role]}${c.sib.length>1?' · drawn twice (membrane and secreted)':''}${isMem(c.place)&&!c.surface?'<br>UniProt does not say “cell membrane”':''}<br>UV: ${uv}<br><span class="src">UniProt: ${esc(((c.n.up||{}).location||'').slice(0,220))}</span>`)});
+      showTip(ev,`<b>${esc(c.n.id)}</b> · ${m?'melanoma, facing '+esc(CNAME[c.face]):esc(CNAME[c.cell])}<br>Role: ${ROLE[c.role]} · ${PLACE_TXT[c.place]}${c.f.badges.map(b=>`<br><b>${b.k}</b>: ${esc(b.t)}`).join('')}${c.f.notes.map(t=>'<br>'+esc(t)).join('')}${isMem(c.place)&&!c.surface?'<br>UniProt does not say “cell membrane”':''}<br>UV: ${uv}<br><span class="src">UniProt main isoform: ${esc(c.f.canonical.slice(0,200))}${c.f.nIso>1?` (+${c.f.nIso-1} other isoform${c.f.nIso>2?'s':''})`:''}</span>`)});
     g.addEventListener('mousemove',moveTip);
     g.addEventListener('mouseleave',()=>{$('mvtip').hidden=true;links.forEach(l=>l.el.classList.remove('mvdim','mvhl'));copies.forEach(k=>k.g.classList.remove('mvdim'))});
     g.addEventListener('click',()=>proteinPanel(c.n.id));
   });
   $('mvcount').textContent=`${ids.length} proteins · ${links.length} drawn links`;
+  const sb=$('mvsum');if(sb)sb.innerHTML=trends();
 }
 function showTip(ev,html){const t=$('mvtip');t.innerHTML=html;t.hidden=false;moveTip(ev)}
 function moveTip(ev){const t=$('mvtip'),b=$('mv').getBoundingClientRect();t.style.left=Math.min(ev.clientX-b.left+14,b.width-280)+'px';t.style.top=(ev.clientY-b.top+14)+'px'}
 /* link animation: both proteins come out of their membranes and dock */
 function animSVG(l){const mc=T.mel,rc=armCol(l.cell);const [rm,rp]=roles(l.r,l.mel,l.p);
-  const y=75,ta=topo((l.a.n.up||{}).location),tb=topo((l.b.n.up||{}).location);const fa=fillFor(l.a.n,'mel')||T.na,fb=fillFor(l.b.n,l.cell)||T.na;
+  const y=75,ta={mem:isMem(l.a.place)&&l.a.place!=='peri'},tb={mem:isMem(l.b.place)&&l.b.place!=='peri'};const fa=fillFor(l.a.n,'mel')||T.na,fb=fillFor(l.b.n,l.cell)||T.na;
   const big=(role,x,dir,fill,stroke)=>`<g transform="translate(${x} ${y}) scale(${dir*1.6} 1.6)">${headSVG(role,0,fill,false).split(T.muted).join(stroke)}</g>`;
   const stalk=(x1,x2,c)=>`<line x1="${x1}" y1="${y}" x2="${x2}" y2="${y}" stroke="${c}" stroke-width="5" stroke-linecap="round"/>`;
-  const A=(ta.mem?stalk(113,152,mc):'')+big(rm,165,1,fa,mc),B=(tb.mem?stalk(208,247,rc):'')+big(rp,195,-1,fb,rc);
+  const I=rowIntegrin(l.r),iM=I&&I.inRow[0]===l.mel,iP=I&&!iM;
+  const ov=iM?intOverlay(l.r,'mel',113,150,y,mc):iP?intOverlay(l.r,'p',210,247,y,rc):'',cut=ov.indexOf('<text'),ovL=cut<0?ov:ov.slice(0,cut),ovT=cut<0?'':ov.slice(cut);
+  const A=(ta.mem?stalk(113,152,mc):'')+(iM?ovL:'')+big(rm,165,1,fa,mc),B=(tb.mem?stalk(208,247,rc):'')+(iP?ovL:'')+big(rp,195,-1,fb,rc);
   const sec=(x1,x2)=>`<path d="M${x1} ${y+38} Q ${(x1+x2)/2} ${y+44} ${x2} ${y+16}" fill="none" stroke="${T.muted}" stroke-width="1.5" stroke-dasharray="3 3"/>`;
   const memb=x=>`<rect x="${x-4}" y="8" width="8" height="134" rx="4" fill="${T.lipid}" opacity=".9"/><rect x="${x-1.2}" y="8" width="2.4" height="134" fill="${T.tail}"/>`;
   const lab=(x,yy,t,c,a)=>`<text x="${x}" y="${yy}" text-anchor="${a}" font-size="11.5" font-weight="650" fill="${c}">${esc(t)}</text>`;
   return `<svg class="sketch" viewBox="0 0 360 150" role="img" aria-label="${esc(l.mel)} binding ${esc(l.p)}"><defs><clipPath id="mvclip"><rect x="110" y="0" width="140" height="150"/></clipPath></defs>
    <rect x="0" y="0" width="110" height="150" fill="${mc}" opacity=".12"/><rect x="250" y="0" width="110" height="150" fill="${rc}" opacity=".14"/>
    ${memb(110)}${memb(250)}${ta.mem?'':sec(116,160)}${tb.mem?'':sec(244,200)}
-   <g clip-path="url(#mvclip)"><g class="mvA">${A}</g><g class="mvB">${B}</g></g>
+   <g clip-path="url(#mvclip)"><g class="mvA">${A}</g><g class="mvB">${B}</g></g>${ovT}
    <circle class="mvflash" cx="180" cy="${y}" r="16" fill="none" stroke="${T.up}" stroke-width="2"/>
    ${lab(116,22,l.mel,mc,'start')}${lab(244,140,l.p,rc,'end')}${lab(55,140,'Melanoma',mc,'middle')}${lab(305,140,CNAME[l.cell],rc,'middle')}</svg>`}
 function openLink(l){const r=l.r,p=$('mvpop');p.hidden=false;
   const play=()=>{$('mvanim').innerHTML=animSVG(l)};play();
   $('mvptitle').textContent=`${l.mel} – ${l.p} · ${KIND_SHORT[r.kind_code]||'Not set'}`;
-  $('mvq').innerHTML=quoteHtml(r)+`<p class="src" style="margin:6px 0 0">${esc(r.reference||'')}</p>`;
+  $('mvq').innerHTML=`<p style="margin:6px 0 2px"><b>Who is who</b></p>${whoIs(r)}`+quoteHtml(r)+`<p class="src" style="margin:6px 0 0">${esc(r.reference||'')}</p>`;
   $('mvreplay').onclick=play;$('mvfull').onclick=()=>{p.hidden=true;openEdge(l.edge)}}
 function legendHTML(){
   const shp=['lig','rec','ecm','adh','head','prot','inh','lat','clamp','gf','cargo'].map(r=>`<span><svg width="30" height="26" viewBox="-15 -13 30 26">${headSVG(r,0,T.ns,false)}</svg>${ROLE[r]}</span>`).join('');
   const sw=(bg,t,extra='')=>`<span><i class="sw sq" style="background:${bg};${extra}"></i>${t}</span>`;
-  return `<details open><summary>Legend</summary>
+  return `<div id="mvsum"></div><details><summary>Legend</summary>
    <div class="mvleg">${sw(T.cyto,'inside a cell')}${sw(T.lipid,'cell membrane (lipid bilayer)',`box-shadow:inset 0 0 0 3px ${T.tail}`)}${sw(T.ecm,'extracellular matrix (ECM)')}${sw(T.extra,'extracellular fluid','outline:1px solid '+T.line)}</div>
    <div class="mvleg">${shp}</div>
-   <p class="src">Stalk through the bilayer = membrane protein (zig-zag = multi-pass, dashed = GPI); no stalk = secreted (in the fluid, or in the ECM band). Placement from UniProt's location section; a protein with both forms is drawn twice (dotted tie). Dashed ring: UniProt does not say “cell membrane”. Colour = ±UV in that cell (padj &lt; 0.05; grey not significant; dashed no data, e.g. macrophage). Line: thick = structure, dashed = abstract only.</p></details>`}
+   <p class="src">Stalk through the bilayer = membrane protein (zig-zag = multi-pass, dashed = GPI); no stalk = secreted (in the fluid, or in the ECM band). Each protein is drawn once, by its main (first-listed) UniProt isoform. Badges: <b>s</b> also released (a cut-off or secreted form of the same protein), <b>i</b> another isoform (splice variant) sits elsewhere, <b>e</b> also on exosomes (released vesicles). ECM proteins sit in the ECM band (melanoma-made on the inner side, neighbour-made on the outer side); released proteins in the thin fluid layer by their cell. “Membrane raft” in UniProt = a small sterol- and sphingolipid-rich patch of the same cell membrane. Dashed ring: UniProt does not say “cell membrane”. Colour = ±UV in that cell (padj &lt; 0.05; grey not significant; dashed no data, e.g. macrophage). Line: thick = structure, dashed = abstract only.</p></details>`}
 function toggle(v){on=v===undefined?!on:v;$('mvbtn').classList.toggle('on',on);$('mvbtn').setAttribute('aria-pressed',on);
   $('mvleg').innerHTML=legendHTML();render()}
 function refresh(){if(on){$('mvleg').innerHTML=legendHTML();render()}}
