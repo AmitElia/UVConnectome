@@ -111,7 +111,7 @@ ul.nl{margin:0;padding-left:1.1em;display:grid;gap:6px}
 <div class="app">
 <header>
   <h1>Aim 1 network explorer</h1>
-  <span class="tag">Neighbour-pair network · 23 modules + 26 small groups · table v17c</span>
+  <span class="tag">Neighbour-pair network · 23 modules + 26 small groups · table v17d</span>
   <div class="tools">
     <div class="grp"><label for="q">Find</label><input id="q" list="genes" placeholder="gene, e.g. ITGB8"></div>
     <div class="grp"><label for="pa">Path</label><input id="pa" list="genes" placeholder="from"><input id="pb" list="genes" placeholder="to"><button id="go">Show</button></div>
@@ -170,7 +170,7 @@ function seeded(seed){return()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(
 let D,cy,view='origin',mode='all',busy=false,home={},storyOn=null;
 const nodeById={};
 
-fetch('explorer_data_v17c.json').then(r=>r.json()).then(init).catch(e=>{$('status').textContent='Could not load the data file: '+e.message});
+fetch('explorer_data_v17d.json').then(r=>r.json()).then(init).catch(e=>{$('status').textContent='Could not load the data file: '+e.message});
 
 function init(data){
   D=data; T=tok();
@@ -618,7 +618,7 @@ function modulePanel(m,keep){
    `;
 }
 function defaultPanel(){
-  $('panel').innerHTML=`<div><h3>Version 1q · table v17c</h3><h2>How to use</h2></div>
+  $('panel').innerHTML=`<div><h3>Version 1r · table v17d</h3><h2>How to use</h2></div>
    <ul style="margin:0;padding-left:1.2em;display:grid;gap:4px">
     <li><b>Shift + drag</b> to box-select proteins, or click two or more. The rest greys out and the selection re-arranges.</li>
     <li><b>Click a module</b> circle: it moves to the centre with its direct partners around it. <b>Drag</b> a circle and the others re-arrange around it. Linked modules sit in the middle; modules with no link to the others pack in close around them. <b>Reset</b> puts every module back where it started.</li>
