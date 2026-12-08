@@ -107,12 +107,36 @@ ul.nl{margin:0;padding-left:1.1em;display:grid;gap:6px}
 @keyframes mvR{from{transform:translateX(62px)}to{transform:none}}
 @keyframes mvF{0%{opacity:0;transform:scale(.4)}25%{opacity:.9}100%{opacity:0;transform:scale(1.8)}}
 @media (prefers-reduced-motion:reduce){.mvA,.mvB,.mvflash{animation:none!important}}
+/* v1t (6 Dec 2026): Tables tab and the moving substance in the route sketch */
+.tables{display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;gap:8px;min-height:0}
+.tbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.tbar select{max-width:280px}
+.twrap{overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:8px;min-height:0}
+table.dt{border-collapse:separate;border-spacing:0;width:100%;font-size:12.5px;font-variant-numeric:tabular-nums}
+table.dt th{position:sticky;top:0;background:var(--panel);text-align:left;font-weight:600;font-size:11.5px;color:var(--muted);padding:6px 8px;border-bottom:1px solid var(--line);cursor:pointer;white-space:nowrap;z-index:1}
+table.dt th[aria-sort]{color:var(--fg)}
+table.dt td{padding:5px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+table.dt tbody tr{cursor:pointer}
+table.dt tbody tr:hover td{background:var(--bg)}
+table.dt td.num{text-align:right;white-space:nowrap}
+table.dt .ns{color:var(--muted)}
+.dots{display:inline-flex;gap:3px;flex-wrap:wrap;align-items:center}
+.dots i{display:inline-block;width:10px;height:10px;border-radius:50%}
+.tcount{font-size:12px;color:var(--muted)}
+.mdot{animation:mflow 2.4s linear infinite;opacity:0;transform-box:fill-box}
+@keyframes mflow{0%{transform:translateX(0);opacity:0}12%{opacity:1}88%{opacity:1}100%{transform:translateX(var(--dx));opacity:0}}
+@media (prefers-reduced-motion:reduce){.mdot{animation:none;opacity:1}}
+.step{border-left:3px solid var(--line);padding-left:10px;display:grid;gap:4px}
+@media (max-width:820px){.tables{height:80vh}}
+table.dt .qbadge{white-space:nowrap}
+
 </style>
 
 <div class="app">
 <header>
   <h1>Aim 1 network explorer</h1>
-  <span class="tag">Neighbour-pair network · 23 modules + 25 small groups · table v17d</span>
+  <span class="tag">Final pair table v17k · final modules 8 Dec · IPA 7 Dec · transporter/channel layer draft v7</span>
+  <div class="grp" role="tablist"><button id="tabNet" class="on" role="tab" aria-selected="true">Network</button><button id="tabTab" role="tab" aria-selected="false">Tables</button></div>
   <div class="tools">
     <div class="grp"><label for="q">Find</label><input id="q" list="genes" placeholder="gene, e.g. ITGB8"></div>
     <div class="grp"><label for="pa">Path</label><input id="pa" list="genes" placeholder="from"><input id="pb" list="genes" placeholder="to"><button id="go">Show</button></div>
@@ -127,7 +151,8 @@ ul.nl{margin:0;padding-left:1.1em;display:grid;gap:6px}
         <option value="uv_all">±UV all cells (rings + melanoma)</option>
         <option disabled>±UV macrophage: not available</option>
       </select></div>
-    <div class="grp"><label for="pw">IPA</label><input id="pw" class="wide" list="pws" placeholder="pathway (CA4c)"></div>
+    <div class="grp"><label for="pw">IPA</label><select id="iparun" title="IPA run of 7 Dec 2026 (Amit)"><option value="CA4d_A">CA4d_A · pair genes</option><option value="CA5">CA5 · transporters/channels</option><option value="CA6">CA6 · both</option></select><input id="pw" class="wide" list="pws" placeholder="pathway"></div>
+    <div class="grp"><label for="layer">Show</label><select id="layer"><option value="both">Protein pairs + transporters/channels</option><option value="pairs">Protein pairs only</option><option value="met">Transporters/channels only</option></select><label style="text-transform:none;letter-spacing:0;font-size:12px;display:flex;align-items:center;gap:3px" title="Routes where one of the two steps is only partly shown in a paper (not drawn by default)"><input type="checkbox" id="partly" style="width:auto">“partly” routes</label><label style="text-transform:none;letter-spacing:0;font-size:12px;display:flex;align-items:center;gap:3px" title="Pairs shown only by co-purification in cells (table column evidence_strength_v17j); shown by default (Amit 8 Dec)"><input type="checkbox" id="weakon" checked style="width:auto">weak pairs</label></div>
     <div class="grp"><button id="mvbtn" aria-pressed="false" title="Show the proteins on screen as cells and membranes">Membrane view</button></div>
     <div class="grp"><button id="theme" aria-pressed="false">Dark</button><button id="all">Show all</button><button id="reset" title="Put every module back where it started">Reset</button><button id="png">PNG</button><button id="csv">Pairs CSV</button></div>
   </div>
@@ -145,6 +170,22 @@ ul.nl{margin:0;padding-left:1.1em;display:grid;gap:6px}
   </div>
   <aside id="panel"></aside>
 </main>
+<section id="tables" class="tables" hidden aria-label="Tables">
+  <div class="tbar">
+    <div class="grp"><button id="tPairs" class="on">Protein pairs</button><button id="tRoutes">Transporter/channel routes</button></div>
+    <div class="grp"><label for="fq">Search</label><input id="fq" placeholder="gene or PMID"></div>
+    <div class="grp"><label for="fb" id="fbl">Binding</label><select id="fb"></select></div>
+    <div class="grp"><label for="fn">Neighbour</label><select id="fn"></select></div>
+    <div class="grp"><label for="fe" id="fel">Evidence</label><select id="fe"></select></div>
+    <div class="grp"><label for="fu">UV</label><select id="fu"></select></div>
+    <div class="grp"><label for="ff" id="ffl">Other</label><select id="ff"></select></div>
+    <div class="grp"><button id="fx">Clear filters</button><button id="fcsv">CSV of rows shown</button></div>
+  </div>
+  <div class="tcount" id="tcount"></div>
+  <div class="twrap"><table class="dt" id="dt"></table></div>
+  <p class="src" id="tsrc" style="margin:0"></p>
+</section>
+
 </div>
 <datalist id="genes"></datalist><datalist id="pws"></datalist>
 <div class="overlay" id="ov" hidden><div class="modal" id="modal" role="dialog" aria-modal="true"></div></div>
@@ -168,29 +209,32 @@ function mix(a,b,t){const p=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));const
 const uvCol=v=>{const t=Math.min(Math.abs(v)/2,1);return mix(T.mid,v>0?T.up:T.down,.25+.75*t)};
 function seeded(seed){return()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 
+let IPA_RUN='CA4d_A';const IPA_TXT={CA4d_A:'IPA run CA4d_A, 7 Dec 2026 (Amit): the 411 pair genes of table v17k',CA5:'IPA run CA5, 7 Dec 2026 (Amit): the 87 transporter/channel-layer proteins (draft v7)',CA6:'IPA run CA6, 7 Dec 2026 (Amit): both lists together (498 genes)'};
 let D,cy,view='origin',mode='all',busy=false,home={},storyOn=null;
 const nodeById={};
 
-fetch('explorer_data_v17e.json').then(r=>r.json()).then(init).catch(e=>{$('status').textContent='Could not load the data file: '+e.message});
+fetch('explorer_data_v17k_final2.json').then(r=>r.json()).then(init).catch(e=>{$('status').textContent='Could not load the data file: '+e.message});
 
 function init(data){
   D=data; T=tok();
   D.nodes.forEach(n=>nodeById[n.id]=n);
   const merged={};D.edges.forEach(e=>{const k=[e.source,e.target].sort().join('__');if(merged[k])merged[k].rows.push(...e.rows.map(r=>({...r,mel:e.source})));else merged[k]={...e,id:k,rows:e.rows.map(r=>({...r,mel:e.source}))}});D.edges=Object.values(merged);
   const els=[];
-  D.modules.forEach(m=>{const pw=(m.uv_moved.split(' | ')[0]||m.top_pathway);els.push({group:'nodes',data:{id:'m'+m.id,label:'M'+m.id+' · '+(pw.length>36?pw.slice(0,34)+'…':pw),isModule:1,mod:m.id,pad:16},selectable:false});els.push({group:'nodes',data:{id:'h'+m.id,isHalo:1,mod:'m'+m.id,label:'M'+m.id+' · '+(pw.length>36?pw.slice(0,34)+'…':pw),d:60},selectable:false})});
-  D.nodes.forEach(n=>els.push({group:'nodes',data:{id:n.id,label:n.id,parent:'m'+n.module,home:'m'+n.module,mel:n.melanoma?1:0,sec:n.source==='secreted'?1:0,fill:'#888888',c1:'#888888',c2:'#888888',c3:'#888888',c4:'#888888',c5:'#888888',s1:0,s2:0,s3:0,s4:0,s5:0}}));
-  D.edges.forEach(e=>{const best=e.rows.map(r=>r.depth).sort((a,b)=>DEPTH_RANK[b]-DEPTH_RANK[a])[0];e.best=best;els.push({group:'edges',data:{id:e.id,source:e.source,target:e.target,depth:best},selectable:false})});
+  D.modules.forEach(m=>{const lab=m.label.length>54?m.label.slice(0,52)+'…':m.label;els.push({group:'nodes',data:{id:'m'+m.id,label:lab,isModule:1,mod:m.id,pad:16},selectable:false});els.push({group:'nodes',data:{id:'h'+m.id,isHalo:1,mod:'m'+m.id,label:lab,d:60},selectable:false})});
+  D.nodes.forEach(n=>els.push({group:'nodes',data:{id:n.id,label:n.id,parent:'m'+n.module,home:'m'+n.module,mel:n.melanoma?1:0,sec:n.source==='secreted'?1:0,met:n.layer==='met'?1:0,fill:'#888888',c1:'#888888',c2:'#888888',c3:'#888888',c4:'#888888',c5:'#888888',s1:0,s2:0,s3:0,s4:0,s5:0}}));
+  D.edges.forEach(e=>{const best=e.rows.map(r=>r.depth).sort((a,b)=>DEPTH_RANK[b]-DEPTH_RANK[a])[0];e.best=best;els.push({group:'edges',data:{id:e.id,source:e.source,target:e.target,depth:best,weak:e.rows.every(r=>r.weak)?1:0},selectable:false})});
+  els.push(...routeEls());D.routes.forEach(r=>routeById[r.id]=r);
   cytoscape.use(cytoscapeFcose);
   cy=cytoscape({container:$('cy'),elements:els,style:styles(),wheelSensitivity:.25,boxSelectionEnabled:true,selectionType:'additive',minZoom:.08,maxZoom:3});
-  paint();
+  paint();applyLayer();
   globalLayout();
   cy.nodes().forEach(n=>home[n.id()]={...n.position()});
   homeInit=JSON.parse(JSON.stringify(home));
-  syncHalos();cy.viewport(view_(cy.nodes('[!isModule][!isHalo]'),40));
+  syncHalos();syncSubs();cy.viewport(view_(cy.nodes('[!isModule][!isHalo][!isSub]'),40));
   $('genes').innerHTML=D.nodes.map(n=>`<option value="${esc(n.id)}">`).join('');
-  $('pws').innerHTML=Object.keys(D.pathways).sort().map(p=>`<option value="${esc(p)}">`).join('');
-  wire(); legend(); status(); defaultPanel();
+  const fillPw=()=>{$('pws').innerHTML=Object.keys(D.pathways).sort().map(p=>`<option value="${esc(p)}">`).join('')};fillPw();
+  $('iparun').onchange=e=>{IPA_RUN=e.target.value;D.pathways=D.pathway_runs[IPA_RUN];$('pw').value='';fillPw()};
+  wire(); legend(); status(); defaultPanel(); TB.init();
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{T=tok();cy.style(styles());paint();legend()});
   new MutationObserver(()=>{T=tok();cy.style(styles());paint();legend();MV.refresh()}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 }
@@ -233,7 +277,8 @@ function moduleSim(items,W,iters=500,fixed=null){
   }
   return items;
 }
-function interW(ids){const W={};cy.edges().forEach(e=>{if(ids&&(!ids.has(e.source().id())||!ids.has(e.target().id())))return;const a=e.source().data('home'),b=e.target().data('home');if(a&&b&&a!==b){(W[a]=W[a]||{})[b]=(W[a][b]||0)+1;(W[b]=W[b]||{})[a]=(W[b][a]||0)+1}});return W}
+function interW(ids){const W={};cy.edges().forEach(e=>{let s=e.source(),t=e.target();if(e.data('met')){if(e.data('half')!=='a'||(t.hasClass('partly')&&!SHOW_PARTLY))return;s=cy.getElementById(t.data('src'));t=cy.getElementById(t.data('tgt'))}
+  if(ids&&(!ids.has(s.id())||!ids.has(t.id())))return;const a=s.data('home'),b=t.data('home');if(a&&b&&a!==b){(W[a]=W[a]||{})[b]=(W[a][b]||0)+1;(W[b]=W[b]||{})[a]=(W[b][a]||0)+1}});return W}
 /* each module laid out on its own, then placed by moduleSim. groups = [{m, ch}]; returns {pos, pad} */
 function layoutGroups(groups){
   const items=[],ids=new Set(),lps={};
@@ -256,17 +301,17 @@ function layoutGroups(groups){
 let homePad={},haloQ=0,homeInit={};
 /* each module's circle follows its visible proteins: centre of their box, radius to the farthest one */
 function syncHalos(){haloQ=0;cy.batch(()=>cy.nodes('[?isHalo]').forEach(h=>{const m=cy.getElementById(h.data('mod'));
-  const ch=m.children().filter(c=>!c.hasClass('gone'));
+  const ch=m.children().filter(c=>!c.hasClass('gone')&&!c.hasClass('layeroff'));
   if(!ch.length||m.hasClass('ghost')){h.addClass('gone');return}h.removeClass('gone');
   let x1=1e9,y1=1e9,x2=-1e9,y2=-1e9;ch.forEach(c=>{const p=c.position();x1=Math.min(x1,p.x);x2=Math.max(x2,p.x);y1=Math.min(y1,p.y);y2=Math.max(y2,p.y)});
   const cx=(x1+x2)/2,cyy=(y1+y2)/2;let r=0;ch.forEach(c=>{const p=c.position();r=Math.max(r,Math.hypot(p.x-cx,p.y-cyy))});
   h.position({x:cx,y:cyy+4});h.data('d',2*(r+30));
   h.toggleClass('focus',m.hasClass('focus'));h.toggleClass('faded',ch.every(c=>c.hasClass('faded')));
-}))}
+}));syncSubs()}
 function queueHalos(){if(!haloQ)haloQ=requestAnimationFrame(syncHalos)}
 function setPads(pad){cy.batch(()=>Object.entries(pad).forEach(([id,v])=>cy.getElementById(id).data('pad',v)))}
 function globalLayout(){
-  const {pos,pad}=layoutGroups(cy.nodes('[?isModule]').map(m=>({m,ch:m.children()})));
+  const {pos,pad}=layoutGroups(cy.nodes('[?isModule]').not('.layeroff').map(m=>({m,ch:m.children().not('.layeroff')})));
   Object.entries(pos).forEach(([id,p])=>cy.getElementById(id).position(p));
   homePad=pad;setPads(pad);
 }
@@ -278,13 +323,13 @@ function liveItems(){
 }
 function liveSettle(dragged,frames=70){
   cancelAnimationFrame(liveRun);
-  const vis=new Set(cy.nodes('[!isModule][!isHalo]').filter(n=>!n.hasClass('gone')).map(n=>n.id()));
+  const vis=new Set(cy.nodes('[!isModule][!isHalo][!isSub]').filter(n=>!n.hasClass('gone')&&!n.hasClass('layeroff')).map(n=>n.id()));
   const W=interW(vis);
   let f=0;const tick=()=>{
     const items=liveItems(),fx=items.find(i=>i.id===dragged);const start=items.map(i=>({x:i.x,y:i.y}));
     moduleSimLive(items,W,6,fx);
     cy.batch(()=>items.forEach((it,k)=>{const dx=it.x-start[k].x,dy=it.y-start[k].y;if(it!==fx&&(Math.abs(dx)>.05||Math.abs(dy)>.05))it.m.children().shift({x:dx,y:dy})}));
-    if(++f<frames)liveRun=requestAnimationFrame(tick);else if(mode==='all')cy.nodes('[!isModule][!isHalo]').forEach(n=>home[n.id()]={...n.position()});
+    if(++f<frames)liveRun=requestAnimationFrame(tick);else if(mode==='all')cy.nodes('[!isModule][!isHalo][!isSub]').forEach(n=>home[n.id()]={...n.position()});
   };tick();
 }
 function moduleSimLive(items,W,iters,fixed){
@@ -302,9 +347,10 @@ function fcoseOpts(o){return Object.assign({name:'fcose',animate:false,fit:false
 function styles(){return [
   {selector:'node',style:{'label':'data(label)','font-family':'Inter, system-ui, sans-serif','font-size':10,'color':T.fg,'text-valign':'bottom','text-margin-y':3,'width':18,'height':18,'border-width':0,
     'transition-property':'opacity, background-color, border-width, border-color','transition-duration':'300ms'}},
-  {selector:'node[!isModule][!isHalo]',style:{'background-color':'data(fill)','pie-size':'100%','pie-1-background-color':'data(c1)','pie-1-background-size':'data(s1)','pie-2-background-color':'data(c2)','pie-2-background-size':'data(s2)','pie-3-background-color':'data(c3)','pie-3-background-size':'data(s3)','pie-4-background-color':'data(c4)','pie-4-background-size':'data(s4)','pie-5-background-color':'data(c5)','pie-5-background-size':'data(s5)'}},
+  {selector:'node[!isModule][!isHalo][!isSub]',style:{'background-color':'data(fill)','pie-size':'100%','pie-1-background-color':'data(c1)','pie-1-background-size':'data(s1)','pie-2-background-color':'data(c2)','pie-2-background-size':'data(s2)','pie-3-background-color':'data(c3)','pie-3-background-size':'data(s3)','pie-4-background-color':'data(c4)','pie-4-background-size':'data(s4)','pie-5-background-color':'data(c5)','pie-5-background-size':'data(s5)'}},
   {selector:'node[mel = 1]',style:{'width':28,'height':28,'font-size':11.5,'font-weight':600,'border-width':1.5,'border-color':T.panel}},
   {selector:'node[mel = 1][sec = 1]',style:{'shape':'round-rectangle','width':23,'height':23}},
+  {selector:'node[met = 1]',style:{'shape':'round-hexagon'}},
   {selector:'node.na',style:{'background-color':T.na,'border-width':1.5,'border-style':'dashed','border-color':T.naLine,'color':T.muted}},
   {selector:'node.ns',style:{'background-color':T.ns}},
   {selector:'node.ring',style:{'background-image':'data(bg)','background-fit':'contain','background-clip':'none','background-opacity':0,'border-width':0,'pie-size':'0%','width':22,'height':22}},
@@ -321,6 +367,7 @@ function styles(){return [
   {selector:'edge[depth = "abstract"]',style:{'line-style':'dashed','line-dash-pattern':[5,4],'width':1.3}},
   {selector:'edge.q-W',style:{'line-style':'dashed','line-dash-pattern':[7,4],'line-color':T.warn,'width':2.2}},
   {selector:'edge.q-S, edge.q-D',style:{'line-style':'dotted','width':2.2}},
+  {selector:'edge[weak = 1]',style:{'line-color':T.warn,'opacity':.7}},
   {selector:'node.nlab',style:{'text-wrap':'wrap','font-size':11,'line-height':1.15}},
   {selector:'.faded',style:{'opacity':.13,'text-opacity':.5}},
   {selector:'edge.faded',style:{'opacity':.05}},
@@ -330,6 +377,13 @@ function styles(){return [
   {selector:'edge.hover',style:{'line-color':T.accent,'opacity':1}},
   {selector:'.fadeout',style:{'opacity':0,'events':'no'}},
   {selector:'.gone',style:{'display':'none'}},
+  {selector:'node[?isSub]',style:{'shape':'diamond','width':12,'height':12,'background-color':T.accent,'label':'data(label)','font-size':8.5,'color':T.muted,'text-valign':'top','text-margin-y':-2,'border-width':0,'z-index':6,'pie-size':'0%'}},
+  {selector:'node[?isSub].partly',style:{'background-color':T.panel,'border-width':1.5,'border-color':T.naLine,'border-style':'dashed'}},
+  {selector:'edge[?met]',style:{'line-color':T.accent,'width':1.7,'opacity':.8,'curve-style':'straight'}},
+  {selector:'edge[half = "b"]',style:{'target-arrow-shape':'triangle','target-arrow-color':T.accent,'arrow-scale':.8}},
+  {selector:'edge[?met].partly',style:{'line-style':'dashed','line-dash-pattern':[4,3],'line-color':T.naLine,'target-arrow-color':T.naLine}},
+  {selector:'edge[?met].hl',style:{'line-color':T.fg,'target-arrow-color':T.fg,'width':2.8,'opacity':1}},
+  {selector:'.layeroff, .xoff',style:{'display':'none'}},
 ]}
 
 /* T-cell UV: the lymph-node T subset (CD8, CD4 conv, Treg) with the smallest padj */
@@ -350,7 +404,7 @@ function ringSVG(n){
   return 'data:image/svg+xml;utf8,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100">${g}</svg>`);
 }
 function paint(){
-  cy.batch(()=>{cy.nodes('[!isModule][!isHalo]').forEach(el=>{
+  cy.batch(()=>{cy.nodes('[!isModule][!isHalo][!isSub]').forEach(el=>{
     const n=nodeById[el.id()]; el.removeClass('na ns ring');
     const d={fill:T.mel,c1:T.mel,c2:T.mel,c3:T.mel,c4:T.mel,c5:T.mel,s1:0,s2:0,s3:0,s4:0,s5:0};
     if(view==='origin'){
@@ -374,12 +428,12 @@ function legend(){
   const L=$('legend');
   const origin=`<div class="row">${['melanoma',...ARMS].map(a=>`<span><i class="sw" style="background:${armCol(a)}"></i>${ARM_LABEL[a]}</span>`).join('')}</div>
    <div class="row"><span><i class="sw" style="background:${T.mel}"></i>melanoma surface</span><span><i class="sw sq" style="background:${T.mel}"></i>melanoma secreted</span><span>pie = partner on several cells</span></div>`;
-  const edges=`<div class="row"><span><i class="ln" style="border-top-width:3px"></i>structure</span><span><i class="ln"></i>full text</span><span><i class="ln" style="border-top-style:dashed"></i>abstract only</span></div>`;
+  const edges=`<div class="row"><span><i class="ln" style="border-top-width:3px"></i>structure</span><span><i class="ln"></i>full text</span><span><i class="ln" style="border-top-style:dashed"></i>abstract only</span><span><i class="ln" style="border-top-color:${T.warn}"></i>weak: co-purification only</span></div>`;
   const uv=src=>`<div class="row"><span>log2FC UV vs control</span><span>−2</span><i class="grad"></i><span>+2</span></div><div class="row"><span><i class="sw" style="background:${T.ns}"></i>not significant</span><span><i class="sw na"></i>not available</span><span class="src">${src}</span></div>`;
-  L.innerHTML=(view==='origin'?origin:view==='uv_mel'?uv('melanoma: surface log2FC (surface proteins), whole-cell lysate log2FC (secreted)'):view==='uv_kc'?uv('keratinocyte: J747P3 NHEK DESeq2 (acute), shrunk log2FC, padj < 0.05'):view==='uv_fb'?uv('fibroblast: GSE268564 UVB-resistant vs young HDF, R DESeq2 (not acute), padj < 0.05'):view==='uv_tc'?uv('T cell: GSE272861 lymph node, per-mouse DESeq2, most significant of CD8 / CD4 / Treg (not acute)'):view==='uv_bc'?uv('B cell: GSE272861 lymph node, per-mouse DESeq2 (not acute)'):uv('melanoma proteins: filled by their own UV change · partners: inner pie = receiver cells, outer ring = each cell\'s UV change (T = most significant of CD8/CD4/Treg)')+`<div class="row">${ARMS.map(a=>`<span><i class="sw" style="background:${armCol(a)}"></i>${ARM_LABEL[a]}</span>`).join('')}</div>`)+edges;
+  L.innerHTML=(view==='origin'?origin:view==='uv_mel'?uv('melanoma: surface log2FC (surface proteins), whole-cell lysate log2FC (secreted)'):view==='uv_kc'?uv('keratinocyte: J747P3 NHEK DESeq2 (acute), shrunk log2FC, padj < 0.05'):view==='uv_fb'?uv('fibroblast: GSE268564 UVB-resistant vs young HDF, R DESeq2 (not acute), padj < 0.05'):view==='uv_tc'?uv('T cell: GSE272861 lymph node, per-mouse DESeq2, most significant of CD8 / CD4 / Treg (not acute)'):view==='uv_bc'?uv('B cell: GSE272861 lymph node, per-mouse DESeq2 (not acute)'):uv('melanoma proteins: filled by their own UV change · partners: inner pie = receiver cells, outer ring = each cell\'s UV change (T = most significant of CD8/CD4/Treg)')+`<div class="row">${ARMS.map(a=>`<span><i class="sw" style="background:${armCol(a)}"></i>${ARM_LABEL[a]}</span>`).join('')}</div>`)+edges+routeLegend();
 }
 
-function status(){const v=cy.nodes('[!isModule][!isHalo]').not('.faded').not('.gone'),e=cy.edges().not('.faded').filter(x=>!x.source().hasClass('gone')&&!x.target().hasClass('gone'));$('status').textContent=`${v.length} proteins · ${e.length} links${mode==='all'?'':mode==='subset'?' · selection':mode==='narr'?' · narrative':' · module focus'}`;if(typeof MV!=="undefined")MV.refresh()}
+function status(){const v=cy.nodes('[!isModule][!isHalo][!isSub]').not('.faded').not('.gone').not('.layeroff'),e=cy.edges('[!met]').not('.faded').not('.xoff').filter(x=>![x.source(),x.target()].some(n=>n.hasClass('gone')||n.hasClass('layeroff')||n.hasClass('fadeout'))),rt=cy.nodes('[?isSub]').not('.xoff').not('.faded');$('status').textContent=`${v.length} proteins · ${e.length} protein pairs · ${rt.length} transporter/channel routes${mode==='all'?'':mode==='subset'?' · selection':mode==='narr'?' · narrative':' · module focus'}`;if(typeof MV!=="undefined")MV.refresh()}
 
 /* -------- view changes, always animated -------- */
 function animateTo(pos,fitEles,dur=850){
@@ -387,7 +441,7 @@ function animateTo(pos,fitEles,dur=850){
   let x1=1e9,y1=1e9,x2=-1e9,y2=-1e9;
   fitEles.nodes().filter(n=>!n.isParent()&&!n.hasClass('gone')).forEach(n=>{const p=pos[n.id()]||n.position();x1=Math.min(x1,p.x-30);x2=Math.max(x2,p.x+30);y1=Math.min(y1,p.y-40);y2=Math.max(y2,p.y+40)});
   const v=x1<x2?view_({boundingBox:()=>({x1,y1,w:x2-x1,h:y2-y1})}):null;
-  return new Promise(res=>{const l=cy.nodes('[!isHalo]').layout({name:'preset',positions:n=>pos[n.id()]||n.position(),animate:true,animationDuration:dur,animationEasing:'ease-in-out-cubic',fit:false});
+  return new Promise(res=>{const l=cy.nodes('[!isHalo][!isSub]').layout({name:'preset',positions:n=>pos[n.id()]||n.position(),animate:true,animationDuration:dur,animationEasing:'ease-in-out-cubic',fit:false});
     if(v)cy.animate(v,{duration:dur,easing:'ease-in-out-cubic'});
     l.one('layoutstop',()=>res());l.run()});
 }
@@ -409,8 +463,8 @@ function spreadLeaves(nodes,pos){
   const set=new Set(nodes.map(n=>n.id()));
   const P=id=>pos[id]||cy.getElementById(id).position();
   nodes.forEach(h=>{
-    const nb=h.neighborhood('node[!isModule][!isHalo]').filter(n=>set.has(n.id()));
-    const leaves=nb.filter(n=>n.data('home')===h.data('home')&&n.neighborhood('node[!isModule][!isHalo]').filter(m=>set.has(m.id())).length===1);
+    const nb=h.neighborhood('node[!isModule][!isHalo][!isSub]').filter(n=>set.has(n.id()));
+    const leaves=nb.filter(n=>n.data('home')===h.data('home')&&n.neighborhood('node[!isModule][!isHalo][!isSub]').filter(m=>set.has(m.id())).length===1);
     if(leaves.length<3)return;
     const hp=P(h.id()),others=nb.not(leaves).map(n=>{const p=P(n.id());return Math.atan2(p.y-hp.y,p.x-hp.x)}).sort((a,b)=>a-b);
     let start=0,span=2*Math.PI;
@@ -420,9 +474,9 @@ function spreadLeaves(nodes,pos){
   });
 }
 function view_(eles,pad=50,maxZ=1.3){const bb=eles.boundingBox(),w=cy.width(),h=cy.height(),lg=($('legend')&&$('legend').offsetHeight)||90,top=pad,bot=pad+lg*.8;const z=Math.min(maxZ,(w-2*pad)/Math.max(bb.w,1),(h-top-bot)/Math.max(bb.h,1));return{zoom:z,pan:{x:w/2-z*(bb.x1+bb.w/2),y:top+(h-top-bot)/2-z*(bb.y1+bb.h/2)}}}
-function reattach(){cy.nodes('[!isModule][!isHalo]').forEach(n=>{if(!n.isChild()&&n.data('home'))n.move({parent:n.data('home')})})}
+function reattach(){cy.nodes('[!isModule][!isHalo][!isSub]').forEach(n=>{if(!n.isChild()&&n.data('home'))n.move({parent:n.data('home')})})}
 function clearMarks(){cy.elements().removeClass('faded dim hl ghost focus');unhide();storyOn=null;
-  if(narOn){narOn=null;cy.nodes('[!isModule][!isHalo]').forEach(n=>n.data('label',n.id()));cy.elements().removeClass('nlab q-C q-W q-S q-D');paint();narHeaders();$('nar').value=''}}
+  if(narOn){narOn=null;cy.nodes('[!isModule][!isHalo][!isSub]').forEach(n=>n.data('label',n.id()));cy.elements().removeClass('nlab q-C q-W q-S q-D');paint();narHeaders();$('nar').value=''}}
 function ringOutside(others,keepBB,pos){
   const cx=(keepBB.x1+keepBB.x2)/2,cyy=(keepBB.y1+keepBB.y2)/2,r=Math.max(keepBB.w,keepBB.h)/2+150;
   const arr=others.sort((a,b)=>(a.data('home')>b.data('home'))?1:-1);
@@ -434,7 +488,7 @@ async function subset(keep,how){
   keep=cy.collection(keep.map(n=>cy.getElementById(n.id())));
   const mods=keep.parents();
   // the rest fades out and is put away; the selection is re-laid out module by module, boxes never overlap
-  await hideSoft(cy.nodes('[!isModule][!isHalo]').not(keep).union(cy.nodes('[?isModule]').not(mods)));
+  await hideSoft(cy.nodes('[!isModule][!isHalo][!isSub]').not(keep).union(cy.nodes('[?isModule]').not(mods)));
   const old={};cy.nodes().forEach(n=>old[n.id()]={...n.position()});
   const {pos,pad}=layoutGroups(mods.map(m=>({m,ch:m.children().intersection(keep)})));setPads(pad);
   cy.nodes().forEach(n=>{if(old[n.id()])n.position(old[n.id()])});
@@ -447,9 +501,9 @@ let focusMod=null;
 async function focusModule(par){
   busy=true;cy.nodes(':selected').unselect();reattach();clearMarks();
   par=cy.getElementById(par.id());focusMod=par;
-  const inner=par.children();
+  const inner=par.children().not('.layeroff');
   const old={};cy.nodes().forEach(n=>old[n.id()]={...n.position()});
-  const nbr=inner.neighborhood('node[!isModule][!isHalo]').not(inner);
+  const nbr=nbr2(inner).not(inner);
   const others=cy.nodes('[?isModule]').not(par);
   const linked=others.filter(m=>m.children().intersection(nbr).length>0),unlinked=others.not(linked);
   // only the focused module and the proteins linked to it stay; the rest fade out and are put away
@@ -466,7 +520,7 @@ async function focusModule(par){
   // 2. each linked module: only its linked proteins, in a compact block, placed on the side where its partners sit
   const items=linked.map(m=>{
     const vis=m.children().intersection(nbr);
-    const tgt=vis.neighborhood('node').intersection(inner);
+    const tgt=nbr2(vis).intersection(inner);
     let ax=0,ay=0;tgt.forEach(t=>{ax+=pos[t.id()].x;ay+=pos[t.id()].y});ax/=tgt.length;ay/=tgt.length;
     const ang=Math.hypot(ax,ay)<20?null:Math.atan2(ay,ax);
     const n=vis.length,cols=Math.ceil(Math.sqrt(n*1.8)),rows=Math.ceil(n/cols);
@@ -484,7 +538,7 @@ async function focusModule(par){
       for(const d of [0,.15,-.15,.3,-.3,.5,-.5,.75,-.75]){const a=it.ang+d,c={x:Math.cos(a)*r,y:Math.sin(a)*r,r:it.r};if(!hit(c)){placed=c;break}}
     }
     circles.push(placed);pads[it.m.id()]=padFor(it.w,it.h);
-    const vs=it.vis.sort((a,b)=>{const f=v=>{const t=v.neighborhood('node').intersection(inner);let s=0;t.forEach(q=>s+=pos[q.id()].x);return s/Math.max(t.length,1)};return f(a)-f(b)});
+    const vs=it.vis.sort((a,b)=>{const f=v=>{const t=nbr2(v).intersection(inner);let s=0;t.forEach(q=>s+=pos[q.id()].x);return s/Math.max(t.length,1)};return f(a)-f(b)});
     const gw=(it.cols-1)*74,rows=Math.ceil(vs.length/it.cols),gh=(rows-1)*62,mx=placed.x,my=placed.y;
     vs.forEach((v,i)=>{pos[v.id()]={x:mx-gw/2+(i%it.cols)*74,y:my-gh/2+Math.floor(i/it.cols)*62}});
   });
@@ -513,9 +567,9 @@ function highlight(nodes,edges,label){
 /* -------- interactions -------- */
 let selTimer;
 function wire(){
-  cy.on('select unselect','node',()=>{if(busy)return;clearTimeout(selTimer);selTimer=setTimeout(()=>{const s=cy.nodes('[!isModule][!isHalo]:selected');if(s.length>=2)subset(s,'subset');else if(!s.length&&mode==='subset')showAll()},350)});
-  cy.on('position','node[!isModule][!isHalo]',queueHalos);
-  cy.on('class','node[!isModule][!isHalo]',queueHalos);cy.on('class','node[?isModule]',queueHalos);
+  cy.on('select unselect','node',()=>{if(busy)return;clearTimeout(selTimer);selTimer=setTimeout(()=>{const s=cy.nodes('[!isModule][!isHalo][!isSub]:selected');if(s.length>=2)subset(s,'subset');else if(!s.length&&mode==='subset')showAll()},350)});
+  cy.on('position','node[!isModule][!isHalo][!isSub]',queueHalos);
+  cy.on('class','node[!isModule][!isHalo][!isSub]',queueHalos);cy.on('class','node[?isModule]',queueHalos);
   cy.on('tap','node[?isHalo]',e=>focusModule(cy.getElementById(e.target.data('mod'))));
   let last=null,dragT=0;
   cy.on('grab','node[?isHalo]',e=>{last={...e.target.position()}});
@@ -523,24 +577,28 @@ function wire(){
     cy.getElementById(h.data('mod')).children().shift({x:dx,y:dy});const t=performance.now();if(t-dragT>40){dragT=t;liveSettle(h.data('mod'),3)}});
   cy.on('free','node[?isHalo]',e=>{last=null;liveSettle(e.target.data('mod'),80)});
   // dragging a protein grows its module's circle: the other circles make room
-  cy.on('drag','node[!isModule][!isHalo]',e=>{const t=performance.now();if(t-dragT>40){dragT=t;liveSettle(e.target.data('home'),3)}});
-  cy.on('free','node[!isModule][!isHalo]',e=>liveSettle(e.target.data('home'),80));
-  cy.on('tap','node[!isModule][!isHalo]',e=>proteinPanel(e.target.id()));
-  cy.on('tap','edge',e=>openEdge(e.target.id()));
-  cy.on('mouseover','node[!isModule][!isHalo]',e=>{if(e.target.hasClass('ring'))e.target.addClass('big');tip(e,proteinTip(e.target.id()))});
-  cy.on('mouseover','edge',e=>{e.target.addClass('hover');const x=D.edges.find(d=>d.id===e.target.id());tip(e,`<b>${esc(x.source)} – ${esc(x.target)}</b><br>${esc(KIND_SHORT[x.rows[0].kind_code]||'')}<br>${x.rows.length} table row${x.rows.length>1?'s':''} · <span class="d-${x.best}">${DEPTH_LABEL[x.best]}</span><br><span class="src">click for details</span>`)});
+  cy.on('drag','node[!isModule][!isHalo][!isSub]',e=>{const t=performance.now();if(t-dragT>40){dragT=t;liveSettle(e.target.data('home'),3)}});
+  cy.on('free','node[!isModule][!isHalo][!isSub]',e=>liveSettle(e.target.data('home'),80));
+  cy.on('tap','node[!isModule][!isHalo][!isSub]',e=>proteinPanel(e.target.id()));
+  cy.on('tap','edge',e=>e.target.data('met')?openRoute(e.target.data('route')):openEdge(e.target.id()));
+  cy.on('tap','node[?isSub]',e=>openRoute(e.target.data('route')));
+  cy.on('mouseover','node[?isSub]',e=>tip(e,routeTip(routeById[e.target.data('route')])));
+  cy.on('mouseover','node[!isModule][!isHalo][!isSub]',e=>{if(e.target.hasClass('ring'))e.target.addClass('big');tip(e,proteinTip(e.target.id()))});
+  cy.on('mouseover','edge',e=>{e.target.addClass('hover');if(e.target.data('met')){tip(e,routeTip(routeById[e.target.data('route')]));return}const x=D.edges.find(d=>d.id===e.target.id());tip(e,`<b>${esc(x.source)} – ${esc(x.target)}</b><br>${esc(KIND_SHORT[x.rows[0].kind_code]||'')}<br>${x.rows.length} table row${x.rows.length>1?'s':''} · <span class="d-${x.best}">${DEPTH_LABEL[x.best]}</span><br><span class="src">click for details</span>`)});
   cy.on('mouseout','node, edge',e=>{e.target.removeClass('hover big');$('tip').hidden=true});
   cy.on('viewport',()=>{$('tip').hidden=true;if(narOn)narHeaders()});
   $('view').onchange=e=>{view=e.target.value;paint();legend()};
-  $('all').onclick=showAll;$('reset').onclick=resetLayout;
+  $('all').onclick=showAll;$('reset').onclick=relayout;
   const setTheme=t=>{document.documentElement.setAttribute('data-theme',t);$('theme').textContent=t==='dark'?'Light':'Dark';$('theme').setAttribute('aria-pressed',t==='dark');try{localStorage.setItem('aim1x-theme',t)}catch{}};
   $('theme').onclick=()=>setTheme((document.documentElement.getAttribute('data-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'))==='dark'?'light':'dark');
   try{const t=localStorage.getItem('aim1x-theme');if(t)setTheme(t)}catch{}
-  document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('ov').hidden)$('ov').hidden=true;else if(MV.on&&!$('mvpop').hidden)$('mvpop').hidden=true;else showAll()}});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('ov').hidden)$('ov').hidden=true;else if(TB.on)return;else if(MV.on&&!$('mvpop').hidden)$('mvpop').hidden=true;else showAll()}});
   $('ov').onclick=e=>{if(e.target===$('ov'))$('ov').hidden=true};
   $('q').onchange=()=>findGene($('q').value.trim().toUpperCase());
   $('go').onclick=findPath;
   $('pw').onchange=()=>pathway($('pw').value);
+  $('layer').onchange=e=>{LAYER=e.target.value;relayout()};$('partly').onchange=e=>{SHOW_PARTLY=e.target.checked;relayout()};$('weakon').onchange=e=>{SHOW_WEAK=e.target.checked;relayout()};
+  $('tabNet').onclick=()=>TB.show(false);$('tabTab').onclick=()=>TB.show(true);
   $('mvbtn').onclick=()=>MV.toggle();$('mvclose').onclick=()=>$('mvpop').hidden=true;
   $('png').onclick=exportPng;$('csv').onclick=exportCsv;
 }
@@ -549,8 +607,8 @@ function tip(e,html){const t=$('tip');t.innerHTML=html;t.hidden=false;const p=e.
 async function findGene(g){
   const n=cy.getElementById(g);if(!n.length||n.data('isModule'))return note(`${g} is not in this example subset.`);
   if(n.hasClass('faded'))await showAll();
-  const nb=n.closedNeighborhood();
-  highlight(nb.nodes(),n.connectedEdges());
+  const sb=n.neighborhood('node[?isSub]').not('.xoff'),nb=n.closedNeighborhood().union(sb.closedNeighborhood());
+  highlight(nb.nodes(),nb.edges());
   cy.animate(view_(nb,80),{duration:600,easing:'ease-in-out-cubic'});
   proteinPanel(g);
 }
@@ -559,7 +617,7 @@ async function findPath(){
   const A=cy.getElementById(a),B=cy.getElementById(b);
   if(!A.length||!B.length)return note('Pick two genes from this subset.');
   if(mode!=='all')await showAll();
-  const r=cy.elements('node[!isModule][!isHalo], edge').aStar({root:A,goal:B,directed:false});
+  const r=cy.elements('node[!isModule][!isHalo][!isSub], edge').aStar({root:A,goal:B,directed:false});
   if(!r.found)return note(`No path between ${a} and ${b} in this subset.`);
   highlight(r.path.nodes(),r.path.edges());
   cy.animate(view_(r.path,90),{duration:650,easing:'ease-in-out-cubic'});
@@ -570,7 +628,7 @@ function pathway(p){
   const nodes=cy.collection(g.map(x=>cy.getElementById(x))).not('.faded');
   const edges=nodes.edgesWith(nodes);
   highlight(nodes,edges);
-  $('panel').innerHTML=`<div><h3>IPA pathway (CA4c)</h3><h2>${esc(p)}</h2></div><dl class="kv"><dt>Genes here</dt><dd>${nodes.length} of ${g.length} in this subset</dd><dt>Pairs inside</dt><dd>${edges.length}</dd></dl><p>${g.map(esc).join(', ')}</p><p class="src">Source: IPA CA4c run, 24 Nov 2026 (366 pair genes). Membership only; CA4c values are placeholders, so no z-score is shown.</p>`;
+  $('panel').innerHTML=`<div><h3>IPA pathway (${IPA_RUN})</h3><h2>${esc(p)}</h2></div><dl class="kv"><dt>Genes here</dt><dd>${nodes.length} of ${g.length} in this subset</dd><dt>Pairs inside</dt><dd>${edges.length}</dd></dl><p>${g.map(esc).join(', ')}</p><p class="src">Source: ${IPA_TXT[IPA_RUN]}. Membership only: the uploaded values are placeholders, so no z-score is shown. Only pathways with at least 3 proteins in the viewer are listed.</p>`;
 }
 function note(t){$('panel').insertAdjacentHTML('afterbegin',`<p class="missing">${esc(t)}</p>`)}
 
@@ -580,7 +638,7 @@ function fmt(v){return (v>0?'+':'')+v.toFixed(2)}
 function linksOf(id){return D.edges.filter(e=>e.source===id||e.target===id)}
 function proteinTip(id){
   const n=nodeById[id];const l=linksOf(id);
-  const role=n.melanoma?`Melanoma · ${n.source==='secreted'?'secreted (lysate)':'surface (364)'}`:'Partner on '+n.receivers.map(a=>ARM_LABEL[a]).join(', ');
+  const nr=D.routes.filter(r=>(r.sender===id||r.receiver===id)&&(SHOW_PARTLY||r.status==='yes')).length;const role=(n.melanoma?`Melanoma · ${n.source==='secreted'?'secreted (lysate)':n.source==='lysate_membrane'?'whole-cell lysate':'surface (364)'}`:(n.layer==='met'?'Neighbour on ':'Partner on ')+n.receivers.map(a=>ARM_LABEL[a]).join(', '))+(nr?` · ${nr} transporter/channel route${nr>1?'s':''}`:'');
   const uv=n.melanoma&&n.uv_melanoma!=null?`UV ${fmt(n.uv_melanoma)} log2FC`:'';
   return `<b>${esc(id)}</b><br>${esc(role)}<br>${l.length} link${l.length>1?'s':''}${uv?' · '+uv:''}<br><span class="src">click for the full card</span>`;
 }
@@ -596,40 +654,50 @@ function proteinPanel(id){
   const bc=n.receivers.includes('B_cell')&&n.bc_uv&&n.bc_uv.log2fc!=null?`${fmt(n.bc_uv.log2fc)} (padj ${n.bc_uv.padj??'NA'}, ${n.bc_uv.cpm} CPM)`:null;
   const na='<span class="missing">not available</span>';
   $('panel').innerHTML=`
-   <div><h3>${n.melanoma?'Melanoma protein':'Partner protein'} · M${n.module}</h3><h2>${esc(id)}</h2>${n.names?`<p style="margin:2px 0 0">${esc(n.names.rec)}</p>`:''}</div>
+   <div><h3>${n.melanoma?'Melanoma protein':(n.layer==='met'?'Neighbour protein':'Partner protein')} · ${esc(modName(n.module))}</h3><h2>${esc(id)}</h2>${n.names?`<p style="margin:2px 0 0">${esc(n.names.rec)}</p>`:''}</div>
    ${n.names?`<div><h3>Other names</h3>${n.names.alt.length?esc(n.names.alt.slice(0,10).join(' · ')):'<span class="missing">none listed</span>'}${n.names.chains.length?`<br><b>Cut into:</b> ${esc(n.names.chains.slice(0,5).map(c=>c.name+(c.alt[0]?' ('+c.alt[0]+')':'')).join('; '))}`:''}${/^ITG[AB]/.test(id)?`<br><span class="src">An integrin works as a pair: one α subunit (ITGA gene) + one β subunit (ITGB gene), e.g. αvβ8 = ITGAV + ITGB8. Papers usually name the pair, the table names the subunit gene.</span>`:''}<p class="src">UniProt ${esc(n.up.acc)}, release 2026_04: recommended name, alternative names, and pieces the protein is cut into.</p></div>`:''}
-   <div><h3>Origin cell</h3>${chipsFor(n.melanoma?['melanoma']:n.receivers)}<p class="src">${n.melanoma?(n.source==='secreted'?'UV-significant in whole-cell lysate, can be secreted':'UV-significant surface protein (364 list)'):'Receiver cells expressing the partner (keratinocytes J747P3 and fibroblasts GSE268564: CPM ≥ 1 in all replicates; T and B cells GSE272861 lymph node: CPM ≥ 1 in all mice, mean ≥ 5, ≥ 5% of top cell type; macrophages HPA nCPM ≥ 10)'}</p></div>
+   <div><h3>Origin cell</h3>${chipsFor(n.melanoma?['melanoma']:n.receivers)}<p class="src">${n.melanoma?(n.source==='secreted'?'UV-significant in whole-cell lysate, can be secreted':n.source==='lysate_membrane'?'Transporter or channel, UV-significant in the whole-cell lysate':'UV-significant surface protein (364 list)'):RECV_RULE}</p></div>
    <div><h3>±UV</h3><dl class="kv">
      <dt>Melanoma</dt><dd>${n.melanoma&&n.uv_melanoma!=null?fmt(n.uv_melanoma)+' log2FC':na}</dd>
      <dt>Keratinocyte</dt><dd>${kc||na}</dd>
      <dt>Fibroblast</dt><dd>${fb||na}</dd>
      <dt>T cell</dt><dd>${tcs||na}</dd><dt>B cell</dt><dd>${bc||na}</dd><dt>Macrophage</dt><dd>${na}</dd></dl>
-     <p class="src">Melanoma: Krijgsveld proteomics (surface or lysate, not acute). Keratinocyte: J747P3 NHEK DESeq2 (acute). Fibroblast: GSE268564 R DESeq2 (not acute). T and B cells: GSE272861 mouse lymph node, per-mouse pseudo-bulk DESeq2, mouse orthologue (not acute).</p></div>
+     <p class="src">Melanoma: Krijgsveld proteomics (surface or lysate, not acute). Keratinocyte: J747P3 NHEK DESeq2 (acute). Fibroblast: GSE268564 R DESeq2 (not acute). T and B cells: GSE272861 mouse lymph node, per-mouse pseudo-bulk DESeq2, mouse orthologue (not acute), DecontX-cleaned counts with the current cell labels (table v17i, Amit 6 Dec).</p></div>
    <div><h3>Location</h3>${n.up&&n.up.location?(()=>{const f=forms(n),seg=n.up.location.split(/\s*\|\s*/);return (seg.length>1?`<b>Main isoform:</b> ${esc(seg[0].replace(/;\s*$/,''))}<br><b>Other isoforms:</b> ${esc(seg.slice(1).map(x=>x.replace(/;\s*$/,'')).join(' · '))}`:esc(n.up.location))+`<br><b>Drawn as:</b> ${esc(PLACE_TXT[f.place])}`+f.badges.map(b=>`<br><span class="src">${esc(b.t)}</span>`).join('')+f.notes.map(t=>`<br><span class="src">${esc(t)}</span>`).join('')})():'<span class="missing">No location in UniProt</span>'}
      ${n.up?`<div class="chips" style="margin-top:4px">${[n.up.tm&&'Transmembrane',n.up.gpi&&'GPI anchor',n.up.sp&&'Signal peptide'].filter(Boolean).map(t=>`<span class="chip">${t}</span>`).join('')}</div>`:''}
      <p class="src">Source: UniProt ${n.up?`<a href="https://www.uniprot.org/uniprotkb/${encodeURIComponent(n.up.acc)}/entry" target="_blank" rel="noopener">${esc(n.up.acc)}</a>, release ${esc(n.up.release)}`:''} (subcellular location). Other sources: to be added beside it.</p></div>
    <div><h3>Function</h3>${n.up&&n.up.function?`<blockquote>${esc(n.up.function)}</blockquote>`:'<span class="missing">No function text in UniProt</span>'}<p class="src">First sentence of the UniProt function text${n.up?`, ${esc(n.up.acc)}, release ${esc(n.up.release)}`:''}. Full text on the entry page.</p></div>
-   <div><h3>Links in this view (${l.length})</h3><dl class="kv"><dt class="d-structure">Structure</dt><dd>${dc.structure}</dd><dt>Full text</dt><dd>${dc.full_text}</dd><dt class="d-abstract">Abstract only</dt><dd>${dc.abstract}</dd></dl>
+   ${routesBlock(id)}
+   <div><h3>Protein pairs (${l.length})</h3><dl class="kv"><dt class="d-structure">Structure</dt><dd>${dc.structure}</dd><dt>Full text</dt><dd>${dc.full_text}</dd><dt class="d-abstract">Abstract only</dt><dd>${dc.abstract}</dd></dl>
    <p>${l.map(e=>`<a href="#" data-edge="${esc(e.id)}">${esc(e.source===id?e.target:e.source)}</a>`).join(', ')}</p></div>`;
   $('panel').querySelectorAll('[data-edge]').forEach(a=>a.onclick=ev=>{ev.preventDefault();openEdge(a.dataset.edge)});
 }
 function modulePanel(m,keep){
+  if(m.kind==='substance')return substancePanel(m,keep);
   $('panel').innerHTML=`<div><h3>Module, centred</h3><h2>M${m.id}</h2></div>
-   <dl class="kv"><dt>Pairs</dt><dd>${m.n_pairs}</dd><dt>Proteins shown</dt><dd>${keep.length} (module + direct partners)</dd><dt>Melanoma side</dt><dd>${esc(m.melanoma.split(',').join(', '))}</dd><dt>Top IPA pathway</dt><dd>${esc(m.top_pathway)}</dd></dl>
-   <div><h3>UV-moved IPA pathways</h3><p>${esc(m.uv_moved||'none')}</p><p class="src">CA4c membership; UV direction from CA1 (melanoma lysate) or CA3 (NHEK).</p></div>
+   <dl class="kv"><dt>Pairs</dt><dd>${m.n_pairs}${m.n_same_cell_pairs!=null?` (${m.n_neighbour_pairs} with a neighbour cell, ${m.n_same_cell_pairs} same-cell${m.n_weak_pairs?`, ${m.n_weak_pairs} weak co-purification`:''})`:''}${m.weak_only?'<br><span class="flag">Every pair in this module is a weak co-purification pair (co-IP, pull-down or affinity purification in cells; direct binding not shown).</span>':''}</dd><dt>Proteins shown</dt><dd>${keep.length} (module + direct partners)</dd><dt>Melanoma side</dt><dd>${esc(m.melanoma.split(',').join(', '))}</dd><dt>Module name</dt><dd>${m.top_pathway?`${esc(m.top_pathway)}<br><span class="src">IPA run CA4d_A pathway enriched in this module (Bonferroni p ${Number(m.name_p_bonferroni).toExponential(1)}; genes: ${esc(m.name_genes)})</span>`:'No pathway enriched after Bonferroni correction; named by its main melanoma proteins.'}</dd></dl>
+   <div><h3>UV-moved IPA pathways</h3><p>${esc(m.uv_moved||'none')}</p><p class="src">Final modules (8 Dec, ipa_2026-12-07/step4c_modules_final.py) on all 589 deck pairs, same-cell included: a module has at least 3 genes, and its name is the IPA pathway (run CA4d_A, 7 Dec) enriched in it against the 311 network genes with Bonferroni correction, as in the DREAM module challenge (Choobdar 2019, PMID 31471613; Amit 8 Dec). UV-moved pathways: UV direction from CA1 (melanoma lysate) or CA3 (NHEK).</p></div>
    `;
 }
 function defaultPanel(){
-  $('panel').innerHTML=`<div><h3>Version 1s · table v17d</h3><h2>How to use</h2></div>
+  const ny=D.routes.filter(r=>r.status==='yes').length,np=D.routes.length-ny;
+  const pn=D.nodes.filter(n=>n.layer!=='met'),rows=D.edges.flatMap(e=>e.rows),sc=new Set(),wk=new Set();
+  D.edges.forEach(e=>e.rows.forEach(r=>{const k=r.mel+'|'+r.partner+'|'+r.same_cell;if(r.same_cell)sc.add(k);if(r.weak)wk.add(k)}));
+  const big=D.modules.filter(m=>m.kind!=='substance'&&m.size==='ok').length,all=D.modules.filter(m=>m.kind!=='substance').length;
+  $('panel').innerHTML=`<div><h3>Version 1w · final pair table v17k, final modules</h3><h2>How to use</h2></div>
    <ul style="margin:0;padding-left:1.2em;display:grid;gap:4px">
+    <li><b>Show</b>: protein pairs, the transporter/channel layer, or both. In that layer a line goes from the protein that releases a substance, through a small diamond (the substance), to the protein it acts on or that takes it up. Its proteins are hexagons, grouped by substance.</li>
+    <li><b>“partly” routes</b>: tick to add the routes where one step is only partly shown in a paper (dashed, grey). Off by default.</li>
+    <li><b>Weak pairs</b>: pairs shown only by co-purification (co-IP, pull-down or affinity purification in cells; direct binding not shown) are drawn in orange. Untick the box to hide them.</li>
+    <li><b>Tables</b> (top): all 865 rows of the final table and every route, with filters for binding, neighbour cell, evidence, UV change, held rows, same-cell rows and weak rows. Click a row for its evidence card.</li>
     <li><b>Shift + drag</b> to box-select proteins, or click two or more. The rest greys out and the selection re-arranges.</li>
-    <li><b>Click a module</b> circle: it moves to the centre with its direct partners around it. <b>Drag</b> a circle and the others re-arrange around it. Linked modules sit in the middle; modules with no link to the others pack in close around them. <b>Reset</b> puts every module back where it started.</li>
-    <li><b>Hover</b> a protein or link for a short card; <b>click</b> for the full card or the interaction window.</li>
-    <li><b>Find</b> a gene, or a <b>path</b> between two genes.</li>
-    <li><b>IPA</b> pathway highlights inside whatever is on screen.</li>
-    <li><b>Membrane view</b> redraws what is on screen (a selection, a centred module, a found gene or path, up to 80 proteins) as cells: melanoma in the middle, one membrane per neighbour cell, ECM between. Each protein sits where UniProt places it, its shape shows its role in the binding, colour is ±UV in that cell. Click a line to watch the two proteins bind. The narratives are off while new ±UV ones are written.</li>
-    <li><b>Colour</b>: origin cell or ±UV; <b>±UV all cells</b> shows every cell type at once (ring around each partner, same size as other nodes; hover a partner to enlarge its ring) with melanoma proteins in their own UV colour. Esc goes back to the whole network.</li></ul>
-   <p class="src">Data: ${esc(D.version)}. ${D.nodes.length} proteins and ${D.edges.length} links: all neighbour pairs of the focus set. New in v17b: B-cell and lymph-node T-cell receivers, ±UV for fibroblasts, T and B cells, 19 new and 19 removed pairs (new ones are marked in the link window). v17c (29 Nov): every link's key paper now matches the table; 9 links got the paper for the right integrin, 2 full papers read (ICAM1–SPN confirmed, ITGB3–FCER2 still weak). Narratives are from v16 and are on hold.</p>`;
+    <li><b>Click a group</b> circle: it moves to the centre with its direct partners around it. <b>Drag</b> a circle and the others make room. <b>Reset</b> lays out what is shown again.</li>
+    <li><b>Hover</b> a protein, link or substance for a short card; <b>click</b> for the full card with its sketch and quote.</li>
+    <li><b>Find</b> a gene, or a <b>path</b> between two genes (protein pairs only).</li>
+    <li><b>IPA</b>: pick the run (CA4d_A = the 411 pair genes, CA5 = the 87 transporter/channel proteins, CA6 = both), then a pathway; its proteins on screen light up.</li>
+    <li><b>Membrane view</b> redraws the neighbour pairs on screen (up to 80 proteins) as cells and membranes. It does not draw same-cell pairs or the transporter/channel routes.</li>
+    <li><b>Colour</b>: origin cell or ±UV in each cell type. Esc goes back to the whole network.</li></ul>
+   <p class="src">Data: ${esc(D.version)}. Protein pairs: the 589 deck pairs of table v17k (Amit 8 Dec) on ${pn.length} proteins and ${D.edges.length} links; ${sc.size} of the rows are same-cell pairs (both proteins made by the melanoma cell), ${wk.size} are weak co-purification rows. The 276 held rows (whole-cell lysate only, not annotated secreted; Amit 24 Nov) are in the Tables tab only. Groups: ${all} final modules of 8 Dec on all 589 pairs (${big} with at least 3 genes; named by the IPA pathway enriched in them with Bonferroni correction, as in the DREAM module challenge, Choobdar 2019; otherwise by their main melanoma proteins). Transporter/channel layer: ${ny} routes with both steps shown${np?`, ${np} “partly”`:''} (metabolite_layer_draft_v7.tsv, 6 Dec). T- and B-cell UV values: DecontX-cleaned lymph-node counts (table v17i).</p>`;
 }
 
 /* -------- interaction window with sketch -------- */
@@ -776,12 +844,12 @@ function openEdge(id){
       <dl class="kv">
         <dt>Pair</dt><dd>${esc(r.mel)} (melanoma) – ${esc(r.partner)}</dd>
         <dt>Who is who</dt><dd>${whoIs(r)}</dd>
-        <dt>Kind of binding</dt><dd><b>${esc(s.kind)}</b>${r.kind_note?' · '+esc(r.kind_note):''}<br><span class="src">Set from the quote and the two proteins' roles (Claude, 25 Nov; to be reviewed).</span></dd>
-        <dt>Receiver cells</dt><dd>${chipsFor(r.arms)}</dd>${r.new_v17b?'<dt>Status</dt><dd><b>New in v17b</b> (29 Nov)</dd>':''}${r.table_key_pmid_v17b?`<dt>Note</dt><dd>Table v17b key paper is PMID ${esc(r.table_key_pmid_v17b)}; this window shows the paper its quote comes from. To be reconciled.</dd>`:''}
+        <dt>Kind of binding</dt><dd><b>${esc(s.kind)}</b>${r.kind_note?' · '+esc(r.kind_note):''}<br><span class="src">${r.kind_new_v17k?"Set from the quote and the two proteins' roles (Claude, 8 Dec; pair new in the viewer; to be reviewed).":r.kind_code?"Set from the quote and the two proteins' roles (Claude, 25 Nov; to be reviewed).":'Not set.'}</span></dd>
+        <dt>Receiver cells</dt><dd>${r.same_cell?'Same cell: both proteins are made by the melanoma cell (same-cell pair).':chipsFor(r.arms)}</dd>${r.place?`<dt>Where they bind</dt><dd>${esc(r.place)}<br><span class="src">Table column binding_place_v17j.</span></dd>`:''}${r.same_cell_caveat?`<dt>Same-cell caveat</dt><dd>${esc(r.same_cell_caveat)}</dd>`:''}${r.weak?`<dt>Evidence strength</dt><dd><span class="flag">${esc(r.weak)}</span><br><span class="src">Table column evidence_strength_v17j (6 Dec).</span></dd>`:''}${r.new_v17b?'<dt>Status</dt><dd><b>New in v17b</b> (29 Nov)</dd>':''}${r.table_key_pmid_v17b?`<dt>Note</dt><dd>Table v17b key paper is PMID ${esc(r.table_key_pmid_v17b)}; this window shows the paper its quote comes from. To be reconciled.</dd>`:''}
         <dt>Evidence</dt><dd><span class="d-${r.depth}">${DEPTH_LABEL[r.depth]}</span> · ${esc(r.evidence_type||'type not recorded')} · verdict ${esc(r.verdict||'')}</dd>
-        <dt>Key paper</dt><dd>${esc(r.reference)}<br><i>${esc(r.title)}</i><br>${pm}${pdb?' · '+pdb:''}${r.pdf?`<br><span class="src">PDF on the lab PC: references/${esc(r.pdf)}</span>`:''}</dd>
+        <dt>Key paper</dt><dd>${esc(r.reference)}<br><i>${esc(r.title)}</i>${r.title_src?` <span class="src">(title: ${esc(r.title_src)})</span>`:''}<br>${pm}${pdb?' · '+pdb:''}${r.pdf?`<br><span class="src">PDF on the lab PC: references/${esc(r.pdf)}</span>`:''}</dd>
         <dt>Quote</dt><dd>${quoteHtml(r)}</dd>
-        <dt>Our audit note</dt><dd>${esc(r.justification)}</dd>
+        <dt>Our audit note</dt><dd>${esc(r.justification)||'<span class="missing">none recorded</span>'}${r.justification_src?`<br><span class="src">From ${esc(r.justification_src)}.</span>`:''}</dd>
         ${r.caveats?`<dt>Caveat</dt><dd>${esc(r.caveats)}</dd>`:''}
         <dt>Other PMIDs</dt><dd class="src">${esc(r.all_pmids)}</dd>
       </dl></div>`}).join('');
@@ -803,7 +871,7 @@ async function openNarrative(id){
   busy=true;cy.nodes(':selected').unselect();reattach();clearMarks();$('nar').value=id;
   const keep=cy.collection(N.nodes.map(n=>cy.getElementById(n.gene)).filter(n=>n.length));
   const eids=new Set(N.steps.flatMap(s=>s.links.map(l=>pairId(...l.split('|')))));
-  await hideSoft(cy.nodes('[!isModule][!isHalo]').not(keep).union(cy.nodes('[?isHalo]')).union(keep.edgesWith(keep).filter(e=>!eids.has(e.id()))));
+  await hideSoft(cy.nodes('[!isModule][!isHalo][!isSub]').not(keep).union(cy.nodes('[?isHalo]')).union(keep.edgesWith(keep).filter(e=>!eids.has(e.id()))));
   cy.nodes('[?isModule]').addClass('ghost');
   const pos={};N.columns.forEach((c,i)=>{const g=N.nodes.filter(n=>n.col===c.id);g.forEach((n,k)=>pos[n.gene]={x:i*COLX,y:(k-(g.length-1)/2)*95})});
   cy.batch(()=>{N.nodes.forEach(n=>{const el=cy.getElementById(n.gene);if(!el.length)return;el.removeClass('na ns');const v=n.uv;
@@ -838,6 +906,216 @@ function narPanel(){
   const ids=new Set(s.links.map(l=>pairId(...l.split('|'))));const ed=cy.edges().filter(e=>ids.has(e.id()));
   highlight(ed.connectedNodes().union(cy.collection(s.values.map(g=>cy.getElementById(g)))),ed);
 }
+
+/* -------- transporter / channel layer (v1t, 6 Dec 2026) --------
+   Data: D.routes = metabolite_layer_draft_v7.tsv, route_status yes or partly. A route = sender protein -> substance -> receiver protein;
+   the substance is a small diamond half-way along the line. "partly" routes are hidden unless the box is ticked (Amit to decide). */
+let LAYER='both',SHOW_PARTLY=false,SHOW_WEAK=true;const routeById={};
+const SUB_SHORT={'L-glutamate':'Glu','Na(+)':'Na⁺','Ca(2+)':'Ca²⁺','Zn(2+)':'Zn²⁺','prostaglandin E2':'PGE2','prostaglandin E1':'PGE1','leukotriene C4':'LTC4','leukotriene B4':'LTB4','leukotriene D4':'LTD4','leukotriene E4':'LTE4','L-aspartate':'Asp','D-serine':'D-Ser','L-tyrosine':'Tyr'};
+const subShort=s=>SUB_SHORT[s]||s;
+const RECV_RULE='Cells where the partner counts as expressed (table v17e rules, Amit 2 Dec 2026): keratinocytes (J747P3) and fibroblasts (GSE268564): CPM ≥ 10 / median library size in millions (edgeR filterByExpr: 1.53 for keratinocytes, 4.66 for fibroblasts) in all 3 control or all 3 UV replicates, or else ≥ 10 nCPM in HPA for that cell type; T and B cells (GSE272861 lymph node, after DecontX): every mouse of a group above its filterByExpr cut-off and group mean ≥ 10 CPM; macrophages: HPA ≥ 10 nCPM. Every subunit of a complex must pass.';
+function modName(id){const m=D.modules.find(x=>x.id===id);return m&&m.kind==='substance'?'Substance group: '+m.substance:'M'+id}
+function routeEls(){const out=[];D.routes.forEach(r=>{const c=r.status==='partly'?'partly':'';
+  out.push({group:'nodes',data:{id:'S_'+r.id,isSub:1,label:subShort(r.substance),route:r.id,src:r.sender,tgt:r.receiver},classes:c,selectable:false,grabbable:false});
+  out.push({group:'edges',data:{id:'E_'+r.id+'a',source:r.sender,target:'S_'+r.id,met:1,half:'a',route:r.id},classes:c,selectable:false});
+  out.push({group:'edges',data:{id:'E_'+r.id+'b',source:'S_'+r.id,target:r.receiver,met:1,half:'b',route:r.id},classes:c,selectable:false})});return out}
+/* each substance diamond sits half-way between its two proteins and is hidden when either of them is */
+function syncSubs(){if(!cy)return;cy.batch(()=>cy.nodes('[?isSub]').forEach(s=>{const a=cy.getElementById(s.data('src')),b=cy.getElementById(s.data('tgt'));
+  const off=(s.hasClass('partly')&&!SHOW_PARTLY)||[a,b].some(x=>x.hasClass('gone')||x.hasClass('layeroff')||x.hasClass('fadeout'));
+  if(off!==s.hasClass('xoff'))s.toggleClass('xoff',off);
+  const fd=a.hasClass('faded')||b.hasClass('faded');if(fd!==s.hasClass('faded'))s.toggleClass('faded',fd);
+  const pa=a.position(),pb=b.position();s.position({x:(pa.x+pb.x)/2,y:(pa.y+pb.y)/2})}))}
+/* neighbours of a set of proteins: direct pair partners plus proteins one substance away */
+function nbr2(c){const P='node[!isModule][!isHalo][!isSub]';return c.neighborhood(P).union(c.neighborhood('node[?isSub]').not('.xoff').neighborhood(P)).not('.layeroff')}
+function applyLayer(){
+  cy.batch(()=>{
+    cy.edges('[weak = 1]').toggleClass('xoff',!SHOW_WEAK);
+    cy.nodes('[!isModule][!isHalo][!isSub]').forEach(n=>{const met=nodeById[n.id()].layer==='met';
+      let off=LAYER==='pairs'?met:LAYER==='met'?!met:false;
+      if(met&&!off&&!SHOW_PARTLY)off=!D.routes.some(r=>r.status==='yes'&&(r.sender===n.id()||r.receiver===n.id()));
+      if(!met&&!off&&!SHOW_WEAK)off=!D.edges.some(e=>(e.source===n.id()||e.target===n.id())&&!e.rows.every(r=>r.weak));
+      n.toggleClass('layeroff',off)});
+    cy.nodes('[?isModule]').forEach(m=>m.toggleClass('layeroff',m.children().not('.layeroff').length===0));
+  });
+  syncHalos();
+}
+async function relayout(){
+  if(busy)return;busy=true;cy.nodes(':selected').unselect();reattach();clearMarks();applyLayer();
+  const mods=cy.nodes('[?isModule]').not('.layeroff');
+  const old={};cy.nodes().forEach(n=>old[n.id()]={...n.position()});
+  const {pos,pad}=layoutGroups(mods.map(m=>({m,ch:m.children().not('.layeroff')})));
+  cy.nodes().forEach(n=>{if(old[n.id()])n.position(old[n.id()])});
+  homePad=pad;setPads(pad);Object.assign(home,pos);mode='all';status();legend();
+  await animateTo(pos,cy.nodes('[!isModule][!isHalo][!isSub]').not('.layeroff'));syncSubs();busy=false;defaultPanel();
+}
+/* step columns of the table: forward routes (melanoma sends): step 1 = melanoma protein releases, step 2 = substance on the neighbour protein;
+   reverse routes (melanoma receives): step 1 = melanoma protein takes it up, step 2 = neighbour protein releases it (checked on the data, 6 Dec) */
+const relStep=r=>r.direction==='melanoma_sends'?1:2, recStep=r=>r.direction==='melanoma_sends'?2:1;
+const recPore=r=>r.direction!=='melanoma_sends'||(/Transporter|Channel/.test(r.partner_kind)&&!/Receptor/.test(r.partner_kind));
+function weakTxt(r){const w=String(r.weak_step||'');if(!w)return 'one step only partly shown';const nm=k=>+k===relStep(r)?'the release step':'the receiving step';
+  return (w.includes(';')?'both steps':nm(w.replace('step','')))+' only partly shown in a paper'}
+function actTxt(r){if(r.direction!=='melanoma_sends')return 'takes it up (melanoma transporter or channel)';const a=String(r.step2_action||'');return a==='transports'?'takes it up (transporter or channel)':a.startsWith('not in GtoPdb')?'action not listed in GtoPdb; see the paper':a+' (GtoPdb 2026.4)'}
+function routeTip(r){if(!r)return '';return `<b>${esc(r.sender)} → ${esc(r.substance)} → ${esc(r.receiver)}</b><br>${r.status==='yes'?'Both steps shown in a paper or structure':'“partly”: '+esc(weakTxt(r))}<br>On ${esc(r.receiver)}: ${esc(actTxt(r))}<br><span class="src">click for the evidence card</span>`}
+function routeLegend(){return `<div class="row"><span><i class="sw sq" style="background:${T.accent};transform:rotate(45deg);width:8px;height:8px"></i>substance: sender → substance → receiver</span><span>hexagon = transporter/channel-layer protein</span>${SHOW_PARTLY?`<span><i class="ln" style="border-top-style:dashed;border-top-color:${T.naLine}"></i>“partly” route</span>`:''}</div>`}
+function pdbHtml(s){return esc(s||'').replace(/\b([0-9][A-Z0-9]{3})\b/g,(m)=>/[A-Z]/.test(m)?`<a href="https://www.rcsb.org/structure/${m}" target="_blank" rel="noopener">${m}</a>`:m)}
+function stepHtml(r,k){const g=f=>r[`step${k}_${f}`]||'';const v=g('verdict');
+  const badge=v==='yes'?'<span class="qbadge q-ok">Shown</span>':`<span class="qbadge q-warn">${v==='partly'?'Partly shown':esc(v||'not recorded')}</span>`;
+  const pm=g('pmid')?`<a href="https://pubmed.ncbi.nlm.nih.gov/${encodeURIComponent(g('pmid'))}/" target="_blank" rel="noopener">PMID ${esc(g('pmid'))}</a>`:'<span class="missing">no PMID</span>';
+  return `<div>${badge}${g('evidence_type')?' · '+esc(g('evidence_type')):''}</div><div>${esc(g('paper'))} · ${pm}${g('cells')?`<br><span class="src">Cells or species: ${esc(g('cells'))}</span>`:''}</div>
+   ${g('quote')?`<blockquote>“${esc(g('quote'))}”</blockquote>`:'<span class="missing">No quote recorded.</span>'}
+   <span class="src">Solved structures with this substance: ${esc(g('structure')||'none recorded')}${g('pdb_human')?' · human protein: '+pdbHtml(g('pdb_human')):''}${g('pdb_orthologue')?' · other species: '+pdbHtml(g('pdb_orthologue')):''}${g('source')?`<br>Checked in audit batch ${esc(g('source'))} (analysis/methods_audit_2026-12-02).`:''}</span>`}
+function routeSketch(r){
+  const sends=r.direction==='melanoma_sends',nbC=r.receivers.length?r.receivers:['keratinocyte'],nc=armCol(nbC[0]),mc=T.mel;
+  const sc=sends?mc:nc,rc=sends?nc:mc,nbL=nbC.length>1?'Neighbour cell':ARM_LABEL[nbC[0]],sL=sends?'Melanoma cell':nbL,rL=sends?nbL:'Melanoma cell';
+  const y=76,ac=T.accent,imp=recPore(r);
+  const memb=(x,c)=>`<rect x="${x-3}" y="8" width="6" height="134" rx="3" fill="${c}" opacity=".85"/>`;
+  const pore=(x,c)=>`<rect x="${x-8}" y="${y-31}" width="16" height="23" rx="4" fill="${c}"/><rect x="${x-8}" y="${y+8}" width="16" height="23" rx="4" fill="${c}"/>`;
+  const cup=`<line x1="214" y1="${y}" x2="247" y2="${y}" stroke="${rc}" stroke-width="5" stroke-linecap="round"/><path d="M205 ${y-14} q 16 14 0 28" fill="none" stroke="${rc}" stroke-width="5" stroke-linecap="round"/>`;
+  const tx=imp?290:199,dots=[0,1,2,3].map(i=>`<circle class="mdot" cx="66" cy="${y}" r="4.5" fill="${ac}" style="--dx:${tx-66}px;animation-delay:${(i*.6).toFixed(1)}s"/>`).join('');
+  const still=[[46,y-30],[34,y+24],[74,y+38],[84,y-44]].map(([x,yy])=>`<circle cx="${x}" cy="${yy}" r="4" fill="${ac}" opacity=".45"/>`).join('');
+  const lab=(x,yy,t,c,a='middle',w=600,fs=11)=>`<text x="${x}" y="${yy}" text-anchor="${a}" font-family="Inter, sans-serif" font-size="${fs}" font-weight="${w}" fill="${c}">${esc(t)}</text>`;
+  return `<svg class="sketch" viewBox="0 0 360 156" role="img" aria-label="${esc(r.sender)} releases ${esc(r.substance)}, which ${imp?'is taken up by':'acts on'} ${esc(r.receiver)}">
+   <rect x="0" y="0" width="110" height="156" fill="${sc}" opacity=".12"/><rect x="250" y="0" width="110" height="156" fill="${rc}" opacity=".14"/>
+   ${memb(110,sc)}${memb(250,rc)}${pore(110,sc)}${imp?pore(250,rc):cup}
+   <line x1="122" y1="${y}" x2="${imp?238:194}" y2="${y}" stroke="${T.muted}" stroke-width="1.3" stroke-dasharray="3 3"/>${still}${dots}
+   ${lab(180,y-24,r.substance,ac,'middle',600,11.5)}${lab(116,20,r.sender,sc,'start')}${lab(244,132,r.receiver,rc,'end')}
+   ${lab(55,150,sL,sc)}${lab(305,150,rL,rc)}</svg>`}
+function openRoute(id){const r=routeById[id];if(!r)return;const sends=r.direction==='melanoma_sends',mn=nodeById[r.mel],nn=nodeById[r.nb];
+  const uvm=mn&&mn.uv_melanoma!=null?fmt(mn.uv_melanoma)+' log2FC ('+(mn.source==='surface'?'surface proteome':'whole-cell lysate')+')':'not available';
+  const notes=[r.b19_note,r.b23_note,r.b24_note,r.b25_note].filter(Boolean);
+  $('modal').innerHTML=`<header><h2>${esc(r.sender)} → ${esc(r.substance)} → ${esc(r.receiver)}</h2><button id="x">Close</button></header>
+   <div class="row-card">${routeSketch(r)}
+    <p class="src skey">Sketch key: pore in a membrane = transporter or channel that moves the substance; cup = receptor the substance acts on; dots = ${esc(r.substance)}, moving from the sender cell to the receiver.</p>
+    <dl class="kv">
+     <dt>Route</dt><dd>${r.status==='yes'?'<span class="qbadge q-ok">Both steps shown</span> drawn in the network':`<span class="qbadge q-warn">“partly”</span> ${esc(weakTxt(r))}; kept as a labelled reserve, not drawn by default (Amit 5 Dec, Q22)`}${r.regrade_basis?`<br><span class="src">${esc(r.regrade_basis)}</span>`:''}</dd>
+     <dt>Direction</dt><dd>${sends?'The melanoma protein sends the substance to a neighbour cell':'A neighbour cell sends the substance to the melanoma protein'}</dd>
+     <dt>Melanoma</dt><dd><a href="#" data-gene="${esc(r.mel)}">${esc(r.mel)}</a>${mn&&mn.names?' · '+esc(mn.names.rec):''}<br><span class="src">${r.mel_source==='surfaceome_364'?'UV-significant surface protein (364 list)':'UV-significant in the whole-cell lysate'} · UV ${uvm}</span></dd>
+     <dt>Neighbour</dt><dd><a href="#" data-gene="${esc(r.nb)}">${esc(r.nb)}</a>${nn&&nn.names?' · '+esc(nn.names.rec):''}<br><span class="src">Type (table column partner_kind): ${esc(r.partner_kind)}</span></dd>
+     <dt>Neighbour cells</dt><dd>${chipsFor(r.receivers)}<span class="src">Cells where the neighbour protein counts as expressed (same rules as the protein pairs).</span></dd>
+    </dl>
+    <div class="step"><h3>Release · ${esc(r.sender)} releases ${esc(r.substance)}</h3>${stepHtml(r,relStep(r))}<span class="src">Table columns step${relStep(r)}_*.</span></div>
+    <div class="step"><h3>Receiving · ${esc(r.substance)} ${recPore(r)?'is taken up by':'acts on'} ${esc(r.receiver)}</h3>${stepHtml(r,recStep(r))}<span class="src">Effect on ${esc(r.receiver)}: ${esc(actTxt(r))}. Table columns step${recStep(r)}_*.</span></div>
+    ${notes.length?`<div><h3>Audit notes</h3><p class="src" style="margin:0">${notes.map(esc).join('<br>')}</p></div>`:''}
+    <p class="src" style="margin:0">Source: analysis/methods_audit_2026-12-02/metabolite_layer_draft_v7.tsv (${esc(r.route_set)} route, ${esc(r.mel)} · ${esc(r.substance)} · ${esc(r.nb)}).</p></div>`;
+  $('ov').hidden=false;$('x').onclick=()=>$('ov').hidden=true;$('x').focus();
+  $('modal').querySelectorAll('[data-gene]').forEach(a=>a.onclick=ev=>{ev.preventDefault();$('ov').hidden=true;TB.show(false);findGene(a.dataset.gene)})}
+function routesBlock(id){const all=D.routes.filter(r=>r.sender===id||r.receiver===id);if(!all.length)return '';
+  const R=all.filter(r=>SHOW_PARTLY||r.status==='yes'),hid=all.length-R.length;
+  return `<div><h3>Transporter/channel routes (${R.length})</h3>${R.length?`<ul class="nl">${R.map(r=>`<li><a href="#" data-route="${r.id}">${esc(r.sender)} → ${esc(r.substance)} → ${esc(r.receiver)}</a>${r.status==='partly'?' <span class="qbadge q-warn">partly</span>':''}</li>`).join('')}</ul>`:''}${hid?`<p class="src">${hid} “partly” route${hid>1?'s':''} hidden (tick “partly” routes to show them).</p>`:''}</div>`}
+function substancePanel(m,keep){const R=D.routes.filter(r=>r.substance===m.substance&&(SHOW_PARTLY||r.status==='yes'));
+  $('panel').innerHTML=`<div><h3>Substance group, centred</h3><h2>${esc(m.substance)}</h2></div>
+   <dl class="kv"><dt>Routes</dt><dd>${R.length} (${R.filter(r=>r.status==='yes').length} with both steps shown)</dd><dt>Proteins shown</dt><dd>${keep.length}</dd></dl>
+   <div><h3>Routes with ${esc(m.substance)}</h3><ul class="nl">${R.map(r=>`<li><a href="#" data-route="${r.id}">${esc(r.sender)} → ${esc(r.receiver)}</a>${r.status==='partly'?' <span class="qbadge q-warn">partly</span>':''}</li>`).join('')}</ul></div>
+   <p class="src">Each protein sits in the group of the substance it has most routes with; the grouping is only for drawing. Routes with this substance to proteins in other groups are drawn across.</p>`}
+document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('[data-route]');if(a){e.preventDefault();openRoute(a.dataset.route)}});
+
+/* -------- Tables tab (v1t, 6 Dec 2026): the full pair table v17h (all drawn rows) and the transporter/channel routes, with filters -------- */
+const TB=(()=>{
+ let on=false,which='pairs',sortK=null,sortD=1,shown=[];
+ const CELLS=['keratinocyte','fibroblast','T_cell','B_cell','macrophage'];
+ const DIR={exported_or_presented:'Melanoma protein exported or presented to the neighbour',receptor_on_melanoma:'Receptor on melanoma; the neighbour protein binds it',adhesion_pair:'Adhesion pair (both proteins on cells)',direction_not_curated:'Direction not curated',
+   autocrine_ligand_out:'Melanoma–melanoma: melanoma protein exported',autocrine_receptor_on_protein:'Melanoma–melanoma: receptor on melanoma',autocrine_adhesion:'Melanoma–melanoma: adhesion',autocrine_direction_not_curated:'Melanoma–melanoma: direction not curated'};
+ const QL={C:'Quote confirms binding',W:'Weak sentence',S:'Structure only (PDB entry), no paper sentence',D:'Screen data only'};
+ const sig=v=>v&&v.log2fc!=null&&v.padj!=null&&v.padj<.05;
+ const uvSpan=v=>`<span class="${sig(v)?(v.log2fc>0?'up':'dn'):'ns'}" title="padj ${v.padj??'NA'}">${v.lab?esc(v.lab)+' ':''}${fmt(v.log2fc)}</span>`;
+ const dots=a=>`<span class="dots">${a.map(c=>c==='melanoma_autocrine'?`<span class="src">melanoma itself</span>`:`<i title="${esc(ARM_LABEL[c])}" style="background:${armCol(c)}"></i>`).join('')}</span>`;
+ /* UV of the partner in one cell type, only where the partner counts as expressed on that cell */
+ function pUV(t,c){if(!t.arms.includes(c))return [];
+   if(c==='keratinocyte')return t.kc.filter(x=>x.log2fc!=null).map(x=>({lab:t.kc.length>1?x.g:'',log2fc:x.log2fc,padj:x.padj}));
+   if(c==='fibroblast')return t.fb.log2fc!=null?[t.fb]:[];
+   if(c==='B_cell')return t.ln.B.log2fc!=null?[t.ln.B]:[];
+   if(c==='T_cell'){let b=null;[['CD8_T','CD8'],['CD4_Tconv','CD4'],['Treg','Treg']].forEach(([k,l])=>{const v=t.ln[k];if(v&&v.log2fc!=null&&(!b||(v.padj??1)<(b.padj??1)))b={...v,lab:l}});return b?[b]:[]}
+   return []}
+ function nUV(g,c,cells){if(!cells.includes(c))return [];const n=nodeById[g];if(!n)return [];const v=armUV(n,c);if(!v)return [];return [{...v,lab:c==='T_cell'&&v.subset?{CD8_T:'CD8',CD4_Tconv:'CD4',Treg:'Treg'}[v.subset]:''}]}
+ const melUVp=t=>t.origin.startsWith('surface')?t.uv_surf:t.uv_lys;
+ const melUVr=r=>{const n=nodeById[r.mel];return n?n.uv_melanoma:null};
+ const pm=(p,l)=>p?`<a href="https://pubmed.ncbi.nlm.nih.gov/${encodeURIComponent(p)}/" target="_blank" rel="noopener" onclick="event.stopPropagation()">${esc(l||'PMID '+p)}</a>`:'';
+ const uvCell=a=>a.length?a.map(uvSpan).join('<br>'):'<span class="ns">·</span>';
+ const firstV=a=>a.length?a[0].log2fc:null;
+ const COLS={
+  pairs:[
+   {k:'mel',l:'Melanoma protein',v:t=>t.mel,h:t=>`<b>${esc(t.mel)}</b><br><span class="src">${t.origin.startsWith('surface')?'surface (364)':'whole-cell lysate'}</span>`,c:t=>t.mel},
+   {k:'partner',l:'Partner',v:t=>t.partner,h:t=>esc(t.partner),c:t=>t.partner},
+   {k:'dir',l:'How they bind',v:t=>DIR[t.dir]||t.dir,h:t=>`<span title="${esc(t.dir)}">${esc(DIR[t.dir]||t.dir)}</span>${t.kind?`<br><span class="src">${esc(t.kind)}</span>`:''}`,c:t=>(DIR[t.dir]||t.dir)+(t.kind?' | '+t.kind:'')},
+   {k:'arms',l:'Expressed on',v:t=>t.arms.join(','),h:t=>dots(t.arms),c:t=>t.arms.map(a=>ARM_LABEL[a]||'melanoma itself').join(', ')},
+   {k:'muv',l:'Melanoma UV',v:t=>melUVp(t),h:t=>melUVp(t)!=null?`<span class="${melUVp(t)>0?'up':'dn'}">${fmt(melUVp(t))}</span>`:'<span class="ns">NA</span>',c:t=>melUVp(t)??'',num:1},
+   ...CELLS.slice(0,4).map(c=>({k:'uv_'+c,l:ARM_LABEL[c]+' UV',v:t=>firstV(pUV(t,c)),h:t=>uvCell(pUV(t,c)),c:t=>pUV(t,c).map(v=>(v.lab?v.lab+' ':'')+v.log2fc+' (padj '+(v.padj??'NA')+')').join('; '),num:1})),
+   {k:'ev',l:'Evidence',v:t=>t.q_class,h:t=>`<span class="qbadge ${t.q_class==='C'?'q-ok':'q-warn'}">${esc(QL[t.q_class]||t.q_class)}</span><br><span class="src">${esc(t.ref)}</span> ${pm(t.pmid)}`,c:t=>(QL[t.q_class]||t.q_class)+' | '+t.ref+' | PMID '+t.pmid},
+   {k:'notes',l:'Notes',v:t=>(t.serum?1:0)+(t.tflag?1:0),h:t=>[t.serum&&`<span class="flag">${esc(t.serum)}</span>`,t.tflag&&`<span class="flag">${esc(t.tflag)}</span>`,t.weak&&'<span class="flag">weak: co-purification only</span>',!t.in_network&&'<span class="src">held: whole-cell lysate only, not annotated secreted; not drawn</span>'].filter(Boolean).join('<br>'),c:t=>[t.serum,t.tflag,t.weak?'weak':'',t.in_network?'':'held, not drawn'].filter(Boolean).join(' | ')}],
+  routes:[
+   {k:'sender',l:'Sender',v:r=>r.sender,h:r=>`<b>${esc(r.sender)}</b>`,c:r=>r.sender},
+   {k:'sub',l:'Substance',v:r=>r.substance,h:r=>esc(r.substance),c:r=>r.substance},
+   {k:'receiver',l:'Receiver',v:r=>r.receiver,h:r=>`<b>${esc(r.receiver)}</b><br><span class="src">${esc(actTxt(r))}</span>`,c:r=>r.receiver},
+   {k:'dir',l:'Direction',v:r=>r.direction,h:r=>r.direction==='melanoma_sends'?'melanoma → neighbour':'neighbour → melanoma',c:r=>r.direction},
+   {k:'st',l:'Route',v:r=>r.status,h:r=>r.status==='yes'?'<span class="qbadge q-ok">both steps shown</span>':`<span class="qbadge q-warn">partly</span><br><span class="src">${esc(weakTxt(r))}</span>`,c:r=>r.status},
+   {k:'arms',l:'Neighbour cells',v:r=>r.receivers.join(','),h:r=>dots(r.receivers),c:r=>r.receivers.map(a=>ARM_LABEL[a]).join(', ')},
+   {k:'muv',l:'Melanoma UV',v:r=>melUVr(r),h:r=>melUVr(r)!=null?`<span class="${melUVr(r)>0?'up':'dn'}">${fmt(melUVr(r))}</span><br><span class="src">${esc(r.mel)}</span>`:'<span class="ns">NA</span>',c:r=>melUVr(r)??'',num:1},
+   ...CELLS.slice(0,4).map(c=>({k:'uv_'+c,l:ARM_LABEL[c]+' UV',v:r=>firstV(nUV(r.nb,c,r.receivers)),h:r=>uvCell(nUV(r.nb,c,r.receivers)),c:r=>nUV(r.nb,c,r.receivers).map(v=>v.log2fc+' (padj '+(v.padj??'NA')+')').join('; '),num:1})),
+   {k:'s1',l:'Release paper',v:r=>r[`step${relStep(r)}_paper`],h:r=>`${esc(r[`step${relStep(r)}_paper`])} ${pm(r[`step${relStep(r)}_pmid`])}`,c:r=>r[`step${relStep(r)}_paper`]+' | PMID '+r[`step${relStep(r)}_pmid`]},
+   {k:'s2',l:'Receiving paper',v:r=>r[`step${recStep(r)}_paper`],h:r=>`${esc(r[`step${recStep(r)}_paper`])} ${pm(r[`step${recStep(r)}_pmid`])}`,c:r=>r[`step${recStep(r)}_paper`]+' | PMID '+r[`step${recStep(r)}_pmid`]}]};
+ const opt=(v,l)=>`<option value="${esc(v)}">${esc(l)}</option>`;
+ function setFilters(){
+  const P=which==='pairs',rows=P?D.table_pairs:D.routes;
+  $('fbl').textContent=P?'Binding':'Substance';$('fel').textContent=P?'Evidence':'Route';$('ffl').textContent=P?'Other':'Direction';
+  if(P){const ds=[...new Set(rows.map(t=>t.dir))],ks=[...new Set(rows.map(t=>t.kind).filter(Boolean))].sort();
+   $('fb').innerHTML=opt('','All')+`<optgroup label="Direction (table column direction_group)">${ds.map(d=>opt('d:'+d,DIR[d]||d)).join('')}</optgroup><optgroup label="Kind of binding (network rows only; set by Claude 25 Nov, under review)">${ks.map(k=>opt('k:'+k,k)).join('')}</optgroup>`;
+   $('fe').innerHTML=opt('','All')+Object.entries(QL).map(([k,l])=>opt(k,l)).join('');
+   $('ff').innerHTML=opt('','All')+opt('net','Drawn in the network')+opt('nonet','Not drawn in the network')+opt('held','Held rows (whole-cell lysate only, not secreted; not drawn)')+opt('same','Same-cell pairs')+opt('weak','Weak: co-purification only')+opt('serum','Serum flag (possible uptake from culture serum)')+opt('treg','T-cell link rests on Tregs only');
+   $('fn').innerHTML=opt('','All')+CELLS.map(c=>opt(c,ARM_LABEL[c])).join('')+opt('melanoma_autocrine','Melanoma itself (autocrine)');
+  }else{
+   $('fb').innerHTML=opt('','All')+[...new Set(rows.map(r=>r.substance))].sort().map(s=>opt(s,s)).join('');
+   $('fe').innerHTML=opt('','Shown in the network now')+opt('yes','Both steps shown')+opt('partly','“partly”')+opt('all','All (both)');
+   $('ff').innerHTML=opt('','All')+opt('melanoma_sends','Melanoma → neighbour')+opt('melanoma_receives','Neighbour → melanoma');
+   $('fn').innerHTML=opt('','All')+CELLS.map(c=>opt(c,ARM_LABEL[c])).join('');
+  }
+  $('fu').innerHTML=opt('','All')+opt('mup','Melanoma protein up with UV')+opt('mdn','Melanoma protein down with UV')+opt('psig','Partner changes with UV (padj < 0.05) in the chosen neighbour, or any')+opt('pup','Partner up (padj < 0.05)')+opt('pdn','Partner down (padj < 0.05)');
+ }
+ function pass(x){
+  const P=which==='pairs',q=$('fq').value.trim().toUpperCase(),fb=$('fb').value,fn=$('fn').value,fe=$('fe').value,fu=$('fu').value,ff=$('ff').value;
+  const arms=P?x.arms:x.receivers;
+  if(q){const hay=(P?[x.mel,x.partner,x.pmid]:[x.sender,x.receiver,x.substance,x.step1_pmid,x.step2_pmid]).join(' ').toUpperCase();if(!hay.includes(q))return false}
+  if(fn&&!arms.includes(fn))return false;
+  if(P){if(fb&&(fb.startsWith('d:')?x.dir!==fb.slice(2):x.kind!==fb.slice(2)))return false;
+    if(fe&&x.q_class!==fe)return false;
+    if(ff==='net'&&!x.in_network||ff==='nonet'&&x.in_network||ff==='held'&&x.focus!=='held'||ff==='same'&&x.focus!=='same_cell'||ff==='weak'&&!x.weak||ff==='serum'&&!x.serum||ff==='treg'&&!x.tflag)return false}
+  else{if(fb&&x.substance!==fb)return false;
+    if(fe===''&&!(SHOW_PARTLY||x.status==='yes'))return false;if((fe==='yes'||fe==='partly')&&x.status!==fe)return false;
+    if(ff&&x.direction!==ff)return false}
+  if(fu){const m=P?melUVp(x):melUVr(x);
+    if(fu==='mup'&&!(m>0)||fu==='mdn'&&!(m<0))return false;
+    if(fu.startsWith('p')){const cs=fn?[fn]:CELLS;const vs=cs.flatMap(c=>P?pUV(x,c):nUV(x.nb,c,x.receivers)).filter(sig);
+      if(!vs.length)return false;if(fu==='pup'&&!vs.some(v=>v.log2fc>0)||fu==='pdn'&&!vs.some(v=>v.log2fc<0))return false}}
+  return true}
+ function render(){
+  const P=which==='pairs',rows=P?D.table_pairs:D.routes,C=COLS[which];
+  shown=rows.filter(pass);
+  if(sortK){const c=C.find(x=>x.k===sortK);shown.sort((a,b)=>{const x=c.v(a),y=c.v(b);if(x==null&&y==null)return 0;if(x==null)return 1;if(y==null)return -1;return (x>y?1:x<y?-1:0)*sortD})}
+  $('dt').innerHTML=`<thead><tr>${C.map(c=>`<th data-k="${c.k}"${sortK===c.k?` aria-sort="${sortD>0?'ascending':'descending'}"`:''}>${esc(c.l)}${sortK===c.k?(sortD>0?' ▲':' ▼'):''}</th>`).join('')}</tr></thead><tbody>${shown.map((x,i)=>`<tr data-i="${i}">${C.map(c=>`<td${c.num?' class="num"':''}>${c.h(x)}</td>`).join('')}</tr>`).join('')}</tbody>`;
+  $('dt').querySelectorAll('th').forEach(th=>th.onclick=()=>{const k=th.dataset.k;if(sortK===k)sortD=-sortD;else{sortK=k;sortD=1}render()});
+  $('dt').querySelectorAll('tbody tr').forEach(tr=>tr.onclick=()=>open(shown[+tr.dataset.i]));
+  $('tcount').textContent=`${shown.length} of ${rows.length} ${P?'rows':'routes'} shown · click a row for its evidence card · click a column title to sort`;
+  $('tsrc').innerHTML=P?`Final pair table v17k (analysis/aim1_surfaceome/v5/arms_rna/pairs_v17k_drawn_only.tsv, Amit 7 Dec): all 865 drawn rows, neighbour and same-cell (the same pair can have one row of each). The network draws the 589 deck pairs; the 276 held rows (whole-cell lysate only, not annotated secreted; Amit 24 Nov) are listed here only. “Expressed on” = the receiver cells of the row (rules in a protein card). UV columns show the partner's change only in cells where it counts as expressed; coloured = padj &lt; 0.05, grey = not significant, · = not expressed there or no data. Melanoma UV: surface log2FC for surface proteins, whole-cell lysate log2FC for the rest (all are UV-significant by selection). Keratinocyte: J747P3 DESeq2 (acute); fibroblast: GSE268564 (not acute); T and B cells: GSE272861 lymph node, DecontX-cleaned counts, table v17i (not acute; T = most significant of CD8, CD4, Treg). Macrophages: no ±UV data.`
+   :`Transporter/channel layer draft v7 (analysis/methods_audit_2026-12-02/metabolite_layer_draft_v7.tsv): ${D.routes.filter(r=>r.status==='yes').length} routes with both steps shown and ${D.routes.filter(r=>r.status==='partly').length} “partly” (18 “no” routes are not included). Neighbour protein UV: its change in each neighbour cell where it counts as expressed, same data as the pairs.`;
+ }
+ function open(x){if(which==='routes'){openRoute(x.id);return}
+  if(!x.in_network){$('tcount').textContent=`${x.mel} – ${x.partner} is a held row (whole-cell lysate only, not annotated secreted; Amit 24 Nov), so it is not drawn and has no link card.`;return}
+  const ids=x.partner.split('+').map(g=>[x.mel,g].sort().join('__'));const e=ids.find(id=>D.edges.some(d=>d.id===id));if(e)openEdge(e)}
+ function csv(){const C=COLS[which];const q=f=>{f=String(f??'');return /[",\n]/.test(f)?'"'+f.replace(/"/g,'""')+'"':f};
+  const text=[C.map(c=>q(c.l)).join(','),...shown.map(x=>C.map(c=>q(c.c(x))).join(','))].join('\n');
+  (async()=>{const d=await dl();if(d){try{await d.save({filename:which==='pairs'?'aim1_pair_table_v17h_filtered.csv':'aim1_transporter_routes_v7_filtered.csv',data:text});return}catch(e){if(e&&e.code==='declined')return}}
+   $('tcount').innerHTML='Saving is not available here: copy the text below.<br><textarea readonly style="width:100%;height:160px;font-size:11px">'+esc(text)+'</textarea>'})()}
+ function init(){
+  $('tPairs').onclick=()=>{which='pairs';sortK=null;$('tPairs').classList.add('on');$('tRoutes').classList.remove('on');setFilters();render()};
+  $('tRoutes').onclick=()=>{which='routes';sortK=null;$('tRoutes').classList.add('on');$('tPairs').classList.remove('on');setFilters();render()};
+  ['fb','fn','fe','fu','ff'].forEach(id=>$(id).onchange=render);$('fq').oninput=render;
+  $('fx').onclick=()=>{['fb','fn','fe','fu','ff'].forEach(id=>$(id).value='');$('fq').value='';render()};$('fcsv').onclick=csv;
+  setFilters();
+ }
+ function show(t){on=t;document.querySelector('main').hidden=t;$('tables').hidden=!t;
+  $('tabNet').classList.toggle('on',!t);$('tabTab').classList.toggle('on',t);$('tabNet').setAttribute('aria-selected',!t);$('tabTab').setAttribute('aria-selected',t);
+  if(t)render();else if(cy){cy.resize()}}
+ return {init,show,get on(){return on}};
+})();
 
 /* -------- export -------- */
 async function dl(){try{return await window.claude?.use?.('downloads')}catch{return null}}
@@ -952,7 +1230,7 @@ function el(t,a,p){const e=document.createElementNS(NS,t);for(const k in a)e.set
 function txt(p,a,s){el('text',a,p).textContent=s}
 
 /* which proteins: what is on screen; a highlight (find, path, IPA) narrows it further */
-function currentSet(){let v=cy.nodes('[!isModule][!isHalo]').not('.faded').not('.gone');const hl=v.filter('.hl');if(hl.length>=2)v=hl;return v.map(n=>n.id())}
+function currentSet(){let v=cy.nodes('[!isModule][!isHalo][!isSub]').not('.faded').not('.gone');const hl=v.filter('.hl');if(hl.length>=2)v=hl;return v.map(n=>n.id())}
 
 function render(){
   const box=$('mv');if(!on){box.hidden=true;return}
