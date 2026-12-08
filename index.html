@@ -396,8 +396,8 @@ function styles(){return [
   {selector:'.gone',style:{'display':'none'}},
   {selector:'node[?isSub]',style:{'shape':'diamond','width':12,'height':12,'background-color':T.accent,'label':'data(label)','font-size':8.5,'color':T.muted,'text-valign':'top','text-margin-y':-2,'border-width':0,'z-index':6,'pie-size':'0%'}},
   {selector:'node[?isSub].nolab',style:{'label':''}},{selector:'node[?isSub].partly',style:{'background-color':T.panel,'border-width':1.5,'border-color':T.naLine,'border-style':'dashed'}},
-  {selector:'edge[?met]',style:{'line-color':T.accent,'width':1.7,'opacity':.8,'curve-style':'straight'}},
-  {selector:'edge[half = "b"]',style:{'target-arrow-shape':'triangle','target-arrow-color':T.accent,'arrow-scale':.8}},
+  {selector:'edge[?met]',style:{'line-color':T.edge,'width':1.6,'opacity':.85,'curve-style':'straight'}},{selector:'edge[?met].hl',style:{'line-color':T.accent,'opacity':1,'width':3}},{selector:'edge[?met].hover',style:{'line-color':T.accent,'opacity':1}},
+  {selector:'edge[half = "b"]',style:{'target-arrow-shape':'triangle','target-arrow-color':T.edge,'arrow-scale':.8}},
   {selector:'edge[?met].partly',style:{'line-style':'dashed','line-dash-pattern':[4,3],'line-color':T.naLine,'target-arrow-color':T.naLine}},
   {selector:'edge[?met].hl',style:{'line-color':T.fg,'target-arrow-color':T.fg,'width':2.8,'opacity':1}},
   {selector:'.layeroff, .xoff',style:{'display':'none'}},
@@ -697,7 +697,7 @@ function defaultPanel(){
   const pn=D.nodes.filter(n=>n.layer!=='met'),rows=D.edges.flatMap(e=>e.rows),sc=new Set(),wk=new Set();
   D.edges.forEach(e=>e.rows.forEach(r=>{const k=r.mel+'|'+r.partner+'|'+r.same_cell;if(r.same_cell)sc.add(k);if(r.weak)wk.add(k)}));
   const big=D.modules.filter(m=>m.kind!=='substance'&&m.size==='ok').length,all=D.modules.filter(m=>m.kind!=='substance').length;
-  $('panel').innerHTML=`<div><h3>Version 1z · final pair table v17k, final modules</h3><h2>How to use</h2></div>
+  $('panel').innerHTML=`<div><h3>Version 1z2 · final pair table v17k, final modules</h3><h2>How to use</h2></div>
    <ul style="margin:0;padding-left:1.2em;display:grid;gap:4px">
     <li><b>Show</b>: protein pairs, the transporter/channel layer, or both. In that layer a line goes from the protein that releases a substance, through a small diamond (the substance), to the protein it acts on or that takes it up. Its proteins are hexagons, grouped by substance.</li>
     <li><b>“partly” routes</b>: tick to add the routes where one step is only partly shown in a paper (dashed, grey). Off by default.</li>
