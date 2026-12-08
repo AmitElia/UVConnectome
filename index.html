@@ -279,13 +279,41 @@ function moduleSim(items,W,iters=500,fixed=null){
 }
 function interW(ids){const W={};cy.edges().forEach(e=>{let s=e.source(),t=e.target();if(e.data('met')){if(e.data('half')!=='a'||(t.hasClass('partly')&&!SHOW_PARTLY))return;s=cy.getElementById(t.data('src'));t=cy.getElementById(t.data('tgt'))}
   if(ids&&(!ids.has(s.id())||!ids.has(t.id())))return;const a=s.data('home'),b=t.data('home');if(a&&b&&a!==b){(W[a]=W[a]||{})[b]=(W[a][b]||0)+1;(W[b]=W[b]||{})[a]=(W[b][a]||0)+1}});return W}
+/* substance circle: releasing proteins in a left column, receiving proteins in a right column, diamonds between; columns ordered by
+   barycentre to reduce crossings (Sugiyama et al. 1981). Returns false when the circle has no route inside it. */
+const isSubMod=m=>{const md=D.modules.find(x=>'m'+x.id===m.id());return !!(md&&md.kind==='substance')};
+function bipartite(ch,lp){
+  const ids=new Set(ch.map(n=>n.id()));
+  const rs=(D.routes||[]).filter(r=>(r.status==='yes'||SHOW_PARTLY)&&r.sender!==r.receiver&&ids.has(r.sender)&&ids.has(r.receiver));
+  if(!rs.length)return false;
+  const ns={},nr={};rs.forEach(r=>{ns[r.sender]=(ns[r.sender]||0)+1;nr[r.receiver]=(nr[r.receiver]||0)+1});
+  let L=[],R=[],B=[];ch.forEach(n=>{const s=ns[n.id()]||0,t=nr[n.id()]||0;if(!s&&!t)B.push(n.id());else if(s>=t)L.push(n.id());else R.push(n.id())});
+  if(!L.length||!R.length){const all=L.concat(R);L=all.filter((_,i)=>i%2===0);R=all.filter((_,i)=>i%2===1)}
+  L.sort();R.sort();
+  const nb={};rs.forEach(r=>{(nb[r.sender]=nb[r.sender]||[]).push(r.receiver);(nb[r.receiver]=nb[r.receiver]||[]).push(r.sender)});
+  const bary=(col,other)=>{const ix=Object.fromEntries(other.map((id,i)=>[id,i]));const v=Object.fromEntries(col.map((id,i)=>{const o=(nb[id]||[]).filter(x=>x in ix).map(x=>ix[x]);return [id,o.length?o.reduce((a,b)=>a+b,0)/o.length:i]}));
+    return col.slice().sort((a,b)=>v[a]-v[b]||(a<b?-1:1))};
+  for(let k=0;k<8;k++){R=bary(R,L);L=bary(L,R)}
+  const DY=46,GAP=230,hL=(L.length-1)*DY,hR=(R.length-1)*DY;
+  L.forEach((id,i)=>lp[id]={x:-GAP/2,y:i*DY-hL/2});R.forEach((id,i)=>lp[id]={x:GAP/2,y:i*DY-hR/2});
+  const yb=Math.max(hL,hR)/2+DY*1.3,per=Math.max(3,Math.ceil(Math.sqrt(B.length*2)));
+  B.sort().forEach((id,i)=>{const row=Math.floor(i/per),col=i%per,nrow=Math.min(per,B.length-row*per);lp[id]={x:(col-(nrow-1)/2)*80,y:yb+row*DY}});
+  return true;
+}
+/* temporary sender-receiver edges for the layer routes inside one group, so the layout keeps those proteins close (removed after) */
+function routeTmpEdges(ch){const ids=new Set(ch.map(n=>n.id())),seen=new Set(),out=[];
+  (D.routes||[]).forEach(r=>{if(r.status!=='yes'&&!SHOW_PARTLY)return;if(r.sender===r.receiver||!ids.has(r.sender)||!ids.has(r.receiver))return;
+    const k=[r.sender,r.receiver].sort().join('|');if(seen.has(k))return;seen.add(k);out.push({group:'edges',data:{id:'TMP_'+k,source:r.sender,target:r.receiver,tmp:1},selectable:false})});
+  return cy.add(out)}
 /* each module laid out on its own, then placed by moduleSim. groups = [{m, ch}]; returns {pos, pad} */
 function layoutGroups(groups){
   const items=[],ids=new Set(),lps={};
   groups.forEach(({m,ch},k)=>{
     const lp={};ch.forEach(n=>ids.add(n.id()));
     if(ch.length===1)lp[ch[0].id()]={x:0,y:0};
-    else{const R=Math.random;Math.random=seeded(16+k);ch.union(ch.edgesWith(ch)).layout(fcoseOpts({quality:'proof',randomize:true,idealEdgeLength:58,nodeRepulsion:7000,tile:true,packComponents:true})).run();Math.random=R;
+    else if(isSubMod(m)&&bipartite(ch,lp)){}
+    else{const R=Math.random;Math.random=seeded(16+k);const te=routeTmpEdges(ch);
+      ch.union(ch.edgesWith(ch)).layout(fcoseOpts({quality:'proof',randomize:true,idealEdgeLength:58,nodeRepulsion:7000,tile:true,packComponents:true})).run();Math.random=R;cy.remove(te);
       ch.forEach(n=>lp[n.id()]={...n.position()});spreadLeaves(ch,lp);declutter(ch,lp)}
     let x1=1e9,y1=1e9,x2=-1e9,y2=-1e9;Object.values(lp).forEach(p=>{x1=Math.min(x1,p.x);x2=Math.max(x2,p.x);y1=Math.min(y1,p.y);y2=Math.max(y2,p.y)});
     const cx=(x1+x2)/2,cyy=(y1+y2)/2;Object.values(lp).forEach(p=>{p.x-=cx;p.y-=cyy});
@@ -350,7 +378,7 @@ function styles(){return [
   {selector:'node[!isModule][!isHalo][!isSub]',style:{'background-color':'data(fill)','pie-size':'100%','pie-1-background-color':'data(c1)','pie-1-background-size':'data(s1)','pie-2-background-color':'data(c2)','pie-2-background-size':'data(s2)','pie-3-background-color':'data(c3)','pie-3-background-size':'data(s3)','pie-4-background-color':'data(c4)','pie-4-background-size':'data(s4)','pie-5-background-color':'data(c5)','pie-5-background-size':'data(s5)'}},
   {selector:'node[mel = 1]',style:{'width':28,'height':28,'font-size':11.5,'font-weight':600,'border-width':1.5,'border-color':T.panel}},
   {selector:'node[mel = 1][sec = 1]',style:{'shape':'round-rectangle','width':23,'height':23}},
-  {selector:'node[met = 1]',style:{'shape':'round-hexagon'}},
+  {selector:'node[met = 1]',style:{'shape':'round-hexagon'}},{selector:'edge[tmp = 1]',style:{'display':'none'}},
   {selector:'node.na',style:{'background-color':T.na,'border-width':1.5,'border-style':'dashed','border-color':T.naLine,'color':T.muted}},
   {selector:'node.ns',style:{'background-color':T.ns}},
   {selector:'node.ring',style:{'background-image':'data(bg)','background-fit':'contain','background-clip':'none','background-opacity':0,'border-width':0,'pie-size':'0%','width':22,'height':22}},
@@ -509,11 +537,13 @@ async function focusModule(par){
   // only the focused module and the proteins linked to it stay; the rest fade out and are put away
   await hideSoft(unlinked.union(unlinked.children()).union(linked.children().not(nbr)));
   // 1. the focused module, laid out on its own around (0,0)
-  const R0=Math.random;Math.random=seeded(3);
+  const pos={};
+  if(!(isSubMod(par)&&inner.length>1&&bipartite(inner,pos))){
+  const R0=Math.random;Math.random=seeded(3);const te=routeTmpEdges(inner);
   inner.union(inner.edgesWith(inner)).layout(fcoseOpts({quality:'proof',randomize:true,idealEdgeLength:58,nodeRepulsion:7000,tile:true})).run();
-  Math.random=R0;
-  const pos={};inner.forEach(n=>pos[n.id()]={...n.position()});
-  spreadLeaves(inner,pos);declutter(inner,pos);
+  Math.random=R0;cy.remove(te);
+  inner.forEach(n=>pos[n.id()]={...n.position()});
+  spreadLeaves(inner,pos);declutter(inner,pos);}
   let bx1=1e9,by1=1e9,bx2=-1e9,by2=-1e9;Object.values(pos).forEach(p=>{bx1=Math.min(bx1,p.x);bx2=Math.max(bx2,p.x);by1=Math.min(by1,p.y);by2=Math.max(by2,p.y)});
   const cx=(bx1+bx2)/2,cyy=(by1+by2)/2;Object.values(pos).forEach(p=>{p.x-=cx;p.y-=cyy});
   const fw=bx2-bx1+40,fh=by2-by1+44,pads={[par.id()]:padFor(fw,fh)},circles=[{x:0,y:0,r:radOf(pos)+8}];
@@ -684,7 +714,7 @@ function defaultPanel(){
   const pn=D.nodes.filter(n=>n.layer!=='met'),rows=D.edges.flatMap(e=>e.rows),sc=new Set(),wk=new Set();
   D.edges.forEach(e=>e.rows.forEach(r=>{const k=r.mel+'|'+r.partner+'|'+r.same_cell;if(r.same_cell)sc.add(k);if(r.weak)wk.add(k)}));
   const big=D.modules.filter(m=>m.kind!=='substance'&&m.size==='ok').length,all=D.modules.filter(m=>m.kind!=='substance').length;
-  $('panel').innerHTML=`<div><h3>Version 1w · final pair table v17k, final modules</h3><h2>How to use</h2></div>
+  $('panel').innerHTML=`<div><h3>Version 1y · final pair table v17k, final modules</h3><h2>How to use</h2></div>
    <ul style="margin:0;padding-left:1.2em;display:grid;gap:4px">
     <li><b>Show</b>: protein pairs, the transporter/channel layer, or both. In that layer a line goes from the protein that releases a substance, through a small diamond (the substance), to the protein it acts on or that takes it up. Its proteins are hexagons, grouped by substance.</li>
     <li><b>“partly” routes</b>: tick to add the routes where one step is only partly shown in a paper (dashed, grey). Off by default.</li>
@@ -920,11 +950,14 @@ function routeEls(){const out=[];D.routes.forEach(r=>{const c=r.status==='partly
   out.push({group:'edges',data:{id:'E_'+r.id+'a',source:r.sender,target:'S_'+r.id,met:1,half:'a',route:r.id},classes:c,selectable:false});
   out.push({group:'edges',data:{id:'E_'+r.id+'b',source:'S_'+r.id,target:r.receiver,met:1,half:'b',route:r.id},classes:c,selectable:false})});return out}
 /* each substance diamond sits half-way between its two proteins and is hidden when either of them is */
-function syncSubs(){if(!cy)return;cy.batch(()=>cy.nodes('[?isSub]').forEach(s=>{const a=cy.getElementById(s.data('src')),b=cy.getElementById(s.data('tgt'));
+function syncSubs(){if(!cy)return;const grp={};cy.nodes('[?isSub]').not('.xoff').forEach(s=>{const k=[s.data('src'),s.data('tgt')].sort().join('|');(grp[k]=grp[k]||[]).push(s.id())});
+  cy.batch(()=>cy.nodes('[?isSub]').forEach(s=>{const a=cy.getElementById(s.data('src')),b=cy.getElementById(s.data('tgt'));
   const off=(s.hasClass('partly')&&!SHOW_PARTLY)||[a,b].some(x=>x.hasClass('gone')||x.hasClass('layeroff')||x.hasClass('fadeout'));
   if(off!==s.hasClass('xoff'))s.toggleClass('xoff',off);
   const fd=a.hasClass('faded')||b.hasClass('faded');if(fd!==s.hasClass('faded'))s.toggleClass('faded',fd);
-  const pa=a.position(),pb=b.position();s.position({x:(pa.x+pb.x)/2,y:(pa.y+pb.y)/2})}))}
+  const pa=a.position(),pb=b.position(),g=grp[[s.data('src'),s.data('tgt')].sort().join('|')]||[s.id()],i=Math.max(0,g.indexOf(s.id())),sh=(i-(g.length-1)/2)*14;
+  const dx=pb.x-pa.x,dy=pb.y-pa.y,d=Math.hypot(dx,dy)||1,sg=s.data('src')<s.data('tgt')?1:-1;
+  s.position({x:(pa.x+pb.x)/2-dy/d*sh*sg,y:(pa.y+pb.y)/2+dx/d*sh*sg})}))}
 /* neighbours of a set of proteins: direct pair partners plus proteins one substance away */
 function nbr2(c){const P='node[!isModule][!isHalo][!isSub]';return c.neighborhood(P).union(c.neighborhood('node[?isSub]').not('.xoff').neighborhood(P)).not('.layeroff')}
 function applyLayer(){
@@ -956,7 +989,7 @@ function weakTxt(r){const w=String(r.weak_step||'');if(!w)return 'one step only 
   return (w.includes(';')?'both steps':nm(w.replace('step','')))+' only partly shown in a paper'}
 function actTxt(r){if(r.direction!=='melanoma_sends')return 'takes it up (melanoma transporter or channel)';const a=String(r.step2_action||'');return a==='transports'?'takes it up (transporter or channel)':a.startsWith('not in GtoPdb')?'action not listed in GtoPdb; see the paper':a+' (GtoPdb 2026.4)'}
 function routeTip(r){if(!r)return '';return `<b>${esc(r.sender)} → ${esc(r.substance)} → ${esc(r.receiver)}</b><br>${r.status==='yes'?'Both steps shown in a paper or structure':'“partly”: '+esc(weakTxt(r))}<br>On ${esc(r.receiver)}: ${esc(actTxt(r))}<br><span class="src">click for the evidence card</span>`}
-function routeLegend(){return `<div class="row"><span><i class="sw sq" style="background:${T.accent};transform:rotate(45deg);width:8px;height:8px"></i>substance: sender → substance → receiver</span><span>hexagon = transporter/channel-layer protein</span>${SHOW_PARTLY?`<span><i class="ln" style="border-top-style:dashed;border-top-color:${T.naLine}"></i>“partly” route</span>`:''}</div>`}
+function routeLegend(){return `<div class="row"><span><i class="sw sq" style="background:${T.accent};transform:rotate(45deg);width:8px;height:8px"></i>substance: sender → substance → receiver</span><span><svg width="14" height="12" viewBox="0 0 14 12" style="vertical-align:-1px;margin-right:4px"><polygon points="3.5,0.5 10.5,0.5 13.5,6 10.5,11.5 3.5,11.5 0.5,6" fill="${T.mel}"/></svg>transporter/channel protein (left in its circle: releases the substance; right: takes it up or responds)</span>${SHOW_PARTLY?`<span><i class="ln" style="border-top-style:dashed;border-top-color:${T.naLine}"></i>“partly” route</span>`:''}</div>`}
 function pdbHtml(s){return esc(s||'').replace(/\b([0-9][A-Z0-9]{3})\b/g,(m)=>/[A-Z]/.test(m)?`<a href="https://www.rcsb.org/structure/${m}" target="_blank" rel="noopener">${m}</a>`:m)}
 function stepHtml(r,k){const g=f=>r[`step${k}_${f}`]||'';const v=g('verdict');
   const badge=v==='yes'?'<span class="qbadge q-ok">Shown</span>':`<span class="qbadge q-warn">${v==='partly'?'Partly shown':esc(v||'not recorded')}</span>`;
