@@ -5,7 +5,7 @@ An interactive map of the melanoma–skin cell crosstalk network from Aim 1 of t
 Open the site: https://amitelia.github.io/UVConnectome/
 
 ## What it shows
-- **Network (version 2a, 13 Dec 2026):** the 1,408 rows of pair table v17p that are shown by default (binding confirmed, confirmed in the same cell, or enzyme-substrate): 271 melanoma proteins, 630 proteins in all. Class D rows (11,260, weaker evidence) are hidden by default: they are listed in the Tables tab but not drawn. Pairs where both proteins come from the melanoma cell are shown. Enzyme-substrate pairs (activity shown, binding not measured) are drawn in orange and can be hidden. Modules were rebuilt on 13 Dec with the DREAM challenge rules (Choobdar et al. 2019, PMID 31471613): 43 modules of at least 3 genes and 35 two-gene groups. For now they are named by their main melanoma proteins; IPA enrichment names (Bonferroni) follow after a new IPA run on the 630 network genes.
+- **Network (version 2b, 14 Dec 2026):** the 1,408 rows of pair table v17p that are shown by default (binding confirmed, confirmed in the same cell, or enzyme-substrate): 271 melanoma proteins, 630 proteins in all. Class D rows (11,260, weaker evidence) are hidden by default: they are listed in the Tables tab but not drawn. Pairs where both proteins come from the melanoma cell are shown. Enzyme-substrate pairs (activity shown, binding not measured) are drawn in orange and can be hidden. Modules were rebuilt on 13 Dec with the DREAM challenge rules (Choobdar et al. 2019, PMID 31471613): 43 modules of at least 3 genes and 35 two-gene groups. For now they are named by their main melanoma proteins; IPA enrichment names (Bonferroni) follow after a new IPA run on the 630 network genes.
 - **Transporter/channel layer:** substances drawn as diamonds between the protein that releases them and the protein that acts on or takes them up.
 - **Tables:** every row of the final table and every transporter/channel route, with filters.
 - **Proteins:** melanoma proteins (surface proteome = circle; whole-cell lysate, annotated secreted = rounded square; whole-cell lysate, not annotated secreted = triangle), plus their binding partners on keratinocytes, T cells, B cells, fibroblasts and macrophages.
@@ -17,10 +17,10 @@ Open the site: https://amitelia.github.io/UVConnectome/
 
 ## Files
 - `index.html`: the page. It loads Cytoscape.js 3.30.2 and fcose 2.2.0 from the jsDelivr CDN.
-- `explorer_data_v17p.json`: the network data (version 2a), built from pair table v17p by `build_explorer_data_v17p.py` (kept in the thesis analysis folder, not in this repo). Older data files, such as `explorer_data_v17k_final2.json` (version 1w-1z3), are kept for history.
+- `explorer_data_v17p2.json`: the network data (version 2b), built from pair table v17p by `build_explorer_data_v17p.py` and `build_explorer_data_v17p2.py` (binding kinds and key-paper titles for the pairs new in version 2a) (kept in the thesis analysis folder, not in this repo). Older data files, such as `explorer_data_v17k_final2.json` (version 1w-1z3), are kept for history.
 
 ## Status
-This is a working draft. The binding kinds (including those set on 8 Dec for pairs new in version 1w) are still under review, and pairs new in version 2a have no binding kind yet. Some key papers are marked "Proposed key paper". The data is unpublished, so please do not reuse or cite it.
+This is a working draft. The binding kinds (including those set on 8 Dec for pairs new in version 1w) are still under review, and so are the kinds set on 14 Dec for the pairs new in version 2a. Some key papers are marked "Proposed key paper". The data is unpublished, so please do not reuse or cite it.
 
 ## Publish with GitHub Pages
 In the repository, go to Settings → Pages → Build and deployment. Choose "Deploy from a branch", then branch `main`, folder `/ (root)`.

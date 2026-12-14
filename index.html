@@ -213,7 +213,7 @@ let IPA_RUN='CA4d_A';const IPA_TXT={CA4d_A:'IPA run CA4d_A, 7 Dec 2026 (Amit): t
 let D,cy,view='origin',mode='all',busy=false,home={},storyOn=null;
 const nodeById={};
 
-fetch('explorer_data_v17p.json').then(r=>r.json()).then(init).catch(e=>{$('status').textContent='Could not load the data file: '+e.message});
+fetch('explorer_data_v17p2.json').then(r=>r.json()).then(init).catch(e=>{$('status').textContent='Could not load the data file: '+e.message});
 
 function init(data){
   D=data; T=tok();
@@ -699,7 +699,7 @@ function defaultPanel(){
   const pn=D.nodes.filter(n=>n.layer!=='met'),rows=D.edges.flatMap(e=>e.rows),sc=new Set(),wk=new Set();
   D.edges.forEach(e=>e.rows.forEach(r=>{const k=r.mel+'|'+r.partner+'|'+r.same_cell;if(r.same_cell)sc.add(k);if(r.weak)wk.add(k)}));
   const big=D.modules.filter(m=>m.kind!=='substance'&&m.size==='ok').length,all=D.modules.filter(m=>m.kind!=='substance').length;
-  $('panel').innerHTML=`<div><h3>Version 2a · pair table v17p, modules of 13 Dec</h3><h2>How to use</h2></div>
+  $('panel').innerHTML=`<div><h3>Version 2b · pair table v17p, modules of 13 Dec</h3><h2>How to use</h2></div>
    <ul style="margin:0;padding-left:1.2em;display:grid;gap:4px">
     <li><b>Show</b>: protein pairs, the transporter/channel layer, or both. In that layer a line goes from the protein that releases a substance, through a small diamond (the substance), to the protein it acts on or that takes it up. Its proteins are hexagons, grouped by substance.</li>
     <li><b>“partly” routes</b>: tick to add the routes where one step is only partly shown in a paper (dashed, grey). Off by default.</li>
@@ -859,7 +859,7 @@ function openEdge(id){
       <dl class="kv">
         <dt>Pair</dt><dd>${esc(r.mel)} (melanoma) – ${esc(r.partner)}</dd>
         <dt>Who is who</dt><dd>${whoIs(r)}</dd>
-        <dt>Kind of binding</dt><dd><b>${esc(s.kind)}</b>${r.kind_note?' · '+esc(r.kind_note):''}<br><span class="src">${r.new_v17p?'Not set: pair new in the viewer 13 Dec (table v17l-v17p); to be set and reviewed.':r.kind_new_v17k?"Set from the quote and the two proteins' roles (Claude, 8 Dec; pair new in the viewer; to be reviewed).":r.kind_code?"Set from the quote and the two proteins' roles (Claude, 25 Nov; to be reviewed).":'Not set.'}</span></dd>
+        <dt>Kind of binding</dt><dd><b>${esc(s.kind)}</b>${r.kind_note?' · '+esc(r.kind_note):''}<br><span class="src">${r.kind_new_v17p?(r.kind_basis&&r.kind_basis.startsWith('same pair')?"Taken from the same two proteins' earlier row (set by Claude 25 Nov or 8 Dec; to be reviewed).":"Set from the two proteins' roles (UniProt location), the quote and the evidence class (Claude, 14 Dec; pair new in the viewer; to be reviewed)."):r.new_v17p?'Not set: pair new in the viewer 13 Dec (table v17l-v17p); to be set and reviewed.':r.kind_new_v17k?"Set from the quote and the two proteins' roles (Claude, 8 Dec; pair new in the viewer; to be reviewed).":r.kind_code?"Set from the quote and the two proteins' roles (Claude, 25 Nov; to be reviewed).":'Not set.'}</span></dd>
         <dt>Receiver cells</dt><dd>${r.same_cell?'Same cell: both proteins are made by the melanoma cell (same-cell pair).':chipsFor(r.arms)}</dd>${r.place?`<dt>Where they bind</dt><dd>${esc(r.place)}<br><span class="src">Table column binding_place_v17j.</span></dd>`:''}${r.same_cell_caveat?`<dt>Same-cell caveat</dt><dd>${esc(r.same_cell_caveat)}</dd>`:''}${r.weak&&!r.ev_class?`<dt>Evidence strength</dt><dd><span class="flag">${esc(r.weak)}</span><br><span class="src">Table column evidence_strength_v17j (6 Dec).</span></dd>`:''}${r.new_v17b?'<dt>Status</dt><dd><b>New in v17b</b> (29 Nov)</dd>':''}${r.table_key_pmid_v17b?`<dt>Note</dt><dd>Table v17b key paper is PMID ${esc(r.table_key_pmid_v17b)}; this window shows the paper its quote comes from. To be reconciled.</dd>`:''}
         ${r.ev_class?`<dt>Evidence class</dt><dd><b>${esc(r.ev_class)}</b>${r.enzyme_dir?' · '+esc(r.enzyme_dir):''}<br><span class="src">Table v17p column evidence_class_v17p.</span></dd>`:''}
         <dt>Evidence</dt><dd><span class="d-${r.depth}">${DEPTH_LABEL[r.depth]}</span> · ${esc(r.evidence_type||'type not recorded')} · verdict ${esc(r.verdict||'')}</dd>
